@@ -6,6 +6,8 @@
     <title>Croquis Ruidos Molestos</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
         body {
             background-color: #000;
@@ -49,7 +51,8 @@
             margin-bottom: 4px;
         }
         .field input[type="text"],
-        .field input[type="tel"] {
+        .field input[type="tel"],
+        .field textarea {
             width: 100%;
             padding: 10px;
             border-radius: 6px;
@@ -58,6 +61,7 @@
             color: #fff;
             font-size: 15px;
             box-sizing: border-box;
+            font-family: Arial, sans-serif;
         }
         .map-controls {
             display: grid;
@@ -98,6 +102,11 @@
         .btn-gps {
             background-color: #374151;
         }
+        .btn-capa {
+            background-color: #1f2937;
+            border: 1px solid #4b5563;
+            font-size: 13px;
+        }
         .map-hint {
             font-size: 12px;
             color: #bbb;
@@ -131,6 +140,10 @@
             margin-top: 20px;
             cursor: pointer;
         }
+        .btn-pdf:disabled {
+            background-color: #15803d;
+            opacity: 0.75;
+        }
         .btn-limpiar {
             background-color: #333;
             color: #fff;
@@ -162,7 +175,7 @@
             height: 24px;
             border-radius: 50%;
             color: #fff;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: bold;
             display: flex;
             align-items: center;
@@ -170,6 +183,7 @@
             border: 2px solid #fff;
             box-shadow: 0 2px 5px rgba(0,0,0,0.45);
             flex-shrink: 0;
+            line-height: 1;
         }
         .pin-emisora { background-color: #5b2d90; }
         .pin-receptora { background-color: #1d4ed8; }
@@ -182,7 +196,7 @@
             line-height: 1.25;
             border: 1px solid #cbd5e1;
             box-shadow: 0 1px 3px rgba(0,0,0,0.22);
-            max-width: 170px;
+            max-width: 165px;
             white-space: normal;
             word-wrap: break-word;
             text-align: left;
@@ -200,214 +214,191 @@
             color: #111;
         }
 
-        /* Cabecera y pie ocultos en pantalla, visibles solo en el PDF */
-        .pdf-only {
-            display: none;
+        /* Contenedor oculto para armar el PDF */
+        #pdf-sheet {
+            position: fixed;
+            left: -9999px;
+            top: 0;
+            width: 794px; /* ancho aproximado carta/A4 */
+            background: #fff;
+            color: #000;
+            padding: 36px 42px;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
         }
-
-        @media print {
-            body {
-                background-color: #fff !important;
-                color: #000 !important;
-                padding: 18px 24px !important;
-                margin: 0 !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            .form-container {
-                max-width: 100% !important;
-            }
-            .screen-only {
-                display: none !important;
-            }
-            .pdf-only {
-                display: block !important;
-            }
-            .pdf-title {
-                text-align: center;
-                font-size: 22px;
-                font-weight: bold;
-                margin: 0 0 20px 0;
-            }
-            .pdf-table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-bottom: 10px;
-                font-size: 15px;
-                line-height: 1.45;
-            }
-            .pdf-table td {
-                vertical-align: top;
-                padding: 2px 0;
-            }
-            .pdf-label {
-                font-weight: bold;
-                width: 165px;
-                white-space: nowrap;
-            }
-            .pdf-colon {
-                width: 15px;
-                text-align: center;
-                font-weight: bold;
-            }
-            .pdf-nota {
-                font-size: 14px;
-                margin: 2px 0 6px 0;
-            }
-            #mapa {
-                height: 360px !important;
-                border: 1px solid #ccc !important;
-                border-radius: 2px !important;
-                margin: 14px 0 18px 0 !important;
-            }
-            .leaflet-control-zoom,
-            .leaflet-control-attribution {
-                display: none !important;
-            }
-            .pdf-lista {
-                font-size: 15px;
-                line-height: 1.65;
-                margin: 8px 0 0 20px;
-                padding: 0;
-            }
-            .pdf-lista li {
-                margin-bottom: 4px;
-            }
+        .pdf-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0 0 22px 0;
+            color: #000;
+        }
+        .pdf-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+            font-size: 16px;
+            line-height: 1.45;
+            color: #000;
+        }
+        .pdf-table td {
+            vertical-align: top;
+            padding: 3px 0;
+        }
+        .pdf-label {
+            font-weight: bold;
+            width: 170px;
+            white-space: nowrap;
+        }
+        .pdf-colon {
+            width: 16px;
+            text-align: center;
+            font-weight: bold;
+        }
+        #pdf-map-img {
+            width: 100%;
+            display: block;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            margin: 16px 0 20px 0;
+        }
+        .pdf-lista {
+            font-size: 16px;
+            line-height: 1.7;
+            margin: 8px 0 0 20px;
+            padding: 0;
+            color: #000;
+        }
+        .pdf-lista li {
+            margin-bottom: 5px;
         }
     </style>
 </head>
 <body>
 
 <div class="form-container">
-    <!-- Encabezado de pantalla -->
-    <div class="screen-only">
-        <h2>Croquis Ruidos Molestos</h2>
-        <p class="subtitle">Al escribir las direcciones se ubican automáticamente en el mapa</p>
+    <h2>Croquis Ruidos Molestos</h2>
+    <p class="subtitle">Al escribir las direcciones se ubican automáticamente en el mapa</p>
 
-        <div class="section-title">Datos de la Infracción</div>
+    <div class="section-title">Datos de la Infracción</div>
 
-        <div class="field">
-            <label>Cometida en (Fuente Emisora) :</label>
-            <input type="text" id="cometida" placeholder="Ej: Alsacia 150, Dpto. 73, Las Condes">
-        </div>
-        <div class="field">
-            <label>Infractor :</label>
-            <input type="text" id="infractor" placeholder="Nombre completo">
-        </div>
-        <div class="field">
-            <label>RUN / Documento Infractor :</label>
-            <input type="text" id="run_infractor" placeholder="Ej: 12.345.678-9 o pasaporte">
-        </div>
-        <div class="field">
-            <label>Observación documento (opcional) :</label>
-            <input type="text" id="nota_doc" placeholder="Ej: Cédula Española">
-        </div>
-        <div class="field">
-            <label>N° Infracción :</label>
-            <input type="tel" inputmode="numeric" id="n_infraccion" placeholder="Ej: 36503174">
-        </div>
-
-        <div class="section-title">Datos del Reclamante e Inspector</div>
-
-        <div class="field">
-            <label>Reclamante :</label>
-            <input type="text" id="reclamante" placeholder="Nombre completo">
-        </div>
-        <div class="field">
-            <label>RUN Reclamante :</label>
-            <input type="text" id="run_reclamante" placeholder="Ej: 11.844.217-2">
-        </div>
-        <div class="field">
-            <label>Domicilio Reclamante (Fuente Receptora) :</label>
-            <input type="text" id="domicilio_reclamante" placeholder="Ej: Nuestra Señora de los Ángeles 159, Las Condes">
-        </div>
-        <div class="field">
-            <label>Teléfono :</label>
-            <input type="tel" inputmode="numeric" id="telefono" placeholder="Ej: 998219570">
-        </div>
-        <div class="field">
-            <label>Inspector :</label>
-            <input type="text" id="inspector" list="lista-inspectores" placeholder="Escribe para buscar o seleccionar...">
-            <datalist id="lista-inspectores">
-                <option value="Carlos Sepulveda Moreno">
-                <option value="Ariel Morales Navarrete">
-                <option value="Marco Cantillana Morales">
-                <option value="Carlos Acuña Inostroza">
-                <option value="Miguel Altamirano Romero">
-                <option value="Jose Astudillo Vasquez">
-                <option value="Jose Miguel Castro">
-                <option value="Luis Escobar Barra">
-                <option value="Clara Espinoza Figueroa">
-                <option value="Sebastian Meza Avila">
-                <option value="Cristian Molina Riquelme">
-                <option value="Jaime Muñoz Olivares">
-                <option value="Jesus Oliva Acosta">
-                <option value="Luis Rojas Rojas">
-                <option value="Fernando Torres Espinosa">
-                <option value="Pablo Urbina Sarmiento">
-                <option value="Boris Vergara Parra">
-                <option value="Cristofer Villavicencio Orellana">
-            </datalist>
-        </div>
-
-        <div class="section-title">Croquis Interactivo</div>
-        <button type="button" class="btn-tool-full" onclick="buscarAmbasDirecciones()">Actualizar direcciones en el mapa</button>
-        <button type="button" class="btn-tool-full btn-gps" onclick="irAMiUbicacion()">Centrar en mi ubicación GPS</button>
-
-        <div class="map-controls">
-            <button type="button" id="btn-mode-emisora" class="btn-tool active-emisora" onclick="seleccionarModo('emisora')">Mover Emisora</button>
-            <button type="button" id="btn-mode-receptora" class="btn-tool" onclick="seleccionarModo('receptora')">Mover Receptora</button>
-        </div>
-        <div class="map-hint">Si deseas ajustar manualmente, arrastra el pin o toca el mapa.</div>
-        <div id="map-status"></div>
+    <div class="field">
+        <label>Cometida en (Fuente Emisora) :</label>
+        <input type="text" id="cometida" placeholder="Ej: Alsacia 150, Dpto. 73, Las Condes">
+    </div>
+    <div class="field">
+        <label>Infractor :</label>
+        <input type="text" id="infractor" placeholder="Nombre completo">
+    </div>
+    <div class="field">
+        <label>RUN / Documento Infractor :</label>
+        <input type="text" id="run_infractor" placeholder="Ej: 12.345.678-9 o pasaporte">
+    </div>
+    <div class="field">
+        <label>N° Infracción :</label>
+        <input type="tel" inputmode="numeric" id="n_infraccion" placeholder="Ej: 36503174">
     </div>
 
-    <!-- Sección superior del PDF -->
-    <div class="pdf-only">
-        <div class="pdf-title">CROQUIS RUIDOS MOLESTOS</div>
-        <table class="pdf-table">
-            <tr>
-                <td class="pdf-label">COMETIDA EN</td>
-                <td class="pdf-colon">:</td>
-                <td id="out_cometida"></td>
-            </tr>
-            <tr>
-                <td class="pdf-label">INFRACTOR</td>
-                <td class="pdf-colon">:</td>
-                <td id="out_infractor"></td>
-            </tr>
-            <tr>
-                <td class="pdf-label">RUN</td>
-                <td class="pdf-colon">:</td>
-                <td id="out_run_infractor"></td>
-            </tr>
-        </table>
-        <div id="out_nota_doc" class="pdf-nota" style="display:none;"></div>
-        <div style="font-size: 15px; margin-top: 6px;">
-            <strong>N° INFRACCIÓN:</strong> <span id="out_n_infraccion"></span>
-        </div>
+    <div class="section-title">Datos del Reclamante e Inspector</div>
+
+    <div class="field">
+        <label>Reclamante :</label>
+        <input type="text" id="reclamante" placeholder="Nombre completo">
+    </div>
+    <div class="field">
+        <label>RUN Reclamante :</label>
+        <input type="text" id="run_reclamante" placeholder="Ej: 11.844.217-2">
+    </div>
+    <div class="field">
+        <label>Domicilio Reclamante (Fuente Receptora) :</label>
+        <input type="text" id="domicilio_reclamante" placeholder="Ej: Nuestra Señora de los Ángeles 159, Las Condes">
+    </div>
+    <div class="field">
+        <label>Teléfono :</label>
+        <input type="tel" inputmode="numeric" id="telefono" placeholder="Ej: 998219570">
+    </div>
+    <div class="field">
+        <label>Inspector :</label>
+        <input type="text" id="inspector" list="lista-inspectores" placeholder="Escribe para buscar o seleccionar...">
+        <datalist id="lista-inspectores">
+            <option value="Carlos Sepulveda Moreno">
+            <option value="Ariel Morales Navarrete">
+            <option value="Marco Cantillana Morales">
+            <option value="Carlos Acuña Inostroza">
+            <option value="Miguel Altamirano Romero">
+            <option value="Jose Astudillo Vasquez">
+            <option value="Jose Miguel Castro">
+            <option value="Luis Escobar Barra">
+            <option value="Clara Espinoza Figueroa">
+            <option value="Sebastian Meza Avila">
+            <option value="Cristian Molina Riquelme">
+            <option value="Jaime Muñoz Olivares">
+            <option value="Jesus Oliva Acosta">
+            <option value="Luis Rojas Rojas">
+            <option value="Fernando Torres Espinosa">
+            <option value="Pablo Urbina Sarmiento">
+            <option value="Boris Vergara Parra">
+            <option value="Cristofer Villavicencio Orellana">
+        </datalist>
+    </div>
+    <div class="field">
+        <label>Observación (opcional) :</label>
+        <textarea id="observacion" rows="2" placeholder="Ej: Cédula Española / otras observaciones"></textarea>
     </div>
 
-    <!-- Mapa único compartido entre pantalla y PDF -->
+    <div class="section-title">Croquis Interactivo</div>
+    <button type="button" class="btn-tool-full" onclick="buscarAmbasDirecciones()">Actualizar direcciones en el mapa</button>
+    <button type="button" class="btn-tool-full btn-gps" onclick="irAMiUbicacion()">Centrar en mi ubicación GPS</button>
+    <button type="button" class="btn-tool-full btn-capa" id="btn-cambiar-capa" onclick="cambiarCapaMapa()">Ver mapa con números de casas</button>
+
+    <div class="map-controls">
+        <button type="button" id="btn-mode-emisora" class="btn-tool active-emisora" onclick="seleccionarModo('emisora')">Mover Emisora (E)</button>
+        <button type="button" id="btn-mode-receptora" class="btn-tool" onclick="seleccionarModo('receptora')">Mover Receptora (R)</button>
+    </div>
+    <div class="map-hint">Si deseas ajustar manualmente, arrastra el pin o toca el mapa.</div>
+    <div id="map-status"></div>
+
     <div id="mapa"></div>
 
-    <!-- Sección inferior del PDF -->
-    <div class="pdf-only">
-        <ul class="pdf-lista">
-            <li><strong>RECLAMANTE:</strong> <span id="out_reclamante"></span></li>
-            <li><strong>RUN:</strong> <span id="out_run_reclamante"></span></li>
-            <li><strong>DOMICILIO:</strong> <span id="out_domicilio_reclamante"></span></li>
-            <li><strong>TELÉFONO:</strong> <span id="out_telefono"></span></li>
-            <li><strong>INSPECTOR:</strong> <span id="out_inspector"></span></li>
-        </ul>
+    <button type="button" class="btn-pdf" id="btn-generar-pdf" onclick="generarYEnviarPDF()">Generar PDF y Enviar por WhatsApp</button>
+    <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar campos y mapa</button>
+    <p class="tip">Se genera un archivo PDF real listo para compartir directamente en WhatsApp o guardar en tu teléfono.</p>
+</div>
+
+<!-- Plantilla oculta para construir el PDF -->
+<div id="pdf-sheet">
+    <div class="pdf-title">CROQUIS RUIDOS MOLESTOS</div>
+    <table class="pdf-table">
+        <tr>
+            <td class="pdf-label">COMETIDA EN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_cometida"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">INFRACTOR</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_infractor"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">RUN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_run_infractor"></td>
+        </tr>
+    </table>
+    <div style="font-size: 16px; margin-top: 6px;">
+        <strong>N° INFRACCIÓN:</strong> <span id="out_n_infraccion"></span>
     </div>
 
-    <!-- Botones de acción (solo pantalla) -->
-    <div class="screen-only">
-        <button type="button" class="btn-pdf" onclick="generarPDF()">Generar / Guardar PDF</button>
-        <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar campos y mapa</button>
-        <p class="tip">Al abrirse la pantalla de impresión, elige <strong>"Guardar como PDF"</strong> para descargarlo y enviarlo por WhatsApp o correo.</p>
-    </div>
+    <img id="pdf-map-img" alt="Mapa croquis">
+
+    <ul class="pdf-lista">
+        <li><strong>RECLAMANTE:</strong> <span id="out_reclamante"></span></li>
+        <li><strong>RUN:</strong> <span id="out_run_reclamante"></span></li>
+        <li><strong>DOMICILIO:</strong> <span id="out_domicilio_reclamante"></span></li>
+        <li><strong>TELÉFONO:</strong> <span id="out_telefono"></span></li>
+        <li><strong>INSPECTOR:</strong> <span id="out_inspector"></span></li>
+        <li id="out_obs_item" style="display:none;"><strong>OBSERVACIÓN:</strong> <span id="out_observacion"></span></li>
+    </ul>
 </div>
 
 <script>
@@ -416,14 +407,41 @@ let markerEmisora = null;
 let markerReceptora = null;
 let timerEmisora = null;
 let timerReceptora = null;
+let usandoMapaLimpio = true;
 
 // Mapa centrado por defecto en Las Condes, Santiago
 const map = L.map('mapa').setView([-33.4172, -70.5920], 16);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+// Mapa limpio sin números en cada casa (Esri World Street Map)
+const capaLimpia = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
+    crossOrigin: 'anonymous',
+    attribution: 'Tiles &copy; Esri'
+});
+
+// Mapa clásico OpenStreetMap (con números de casas)
+const capaOSM = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    crossOrigin: 'anonymous',
     attribution: '&copy; OpenStreetMap'
-}).addTo(map);
+});
+
+capaLimpia.addTo(map);
+
+function cambiarCapaMapa() {
+    const btn = document.getElementById('btn-cambiar-capa');
+    if (usandoMapaLimpio) {
+        map.removeLayer(capaLimpia);
+        capaOSM.addTo(map);
+        btn.textContent = 'Volver a mapa limpio (sin números)';
+        usandoMapaLimpio = false;
+    } else {
+        map.removeLayer(capaOSM);
+        capaLimpia.addTo(map);
+        btn.textContent = 'Ver mapa con números de casas';
+        usandoMapaLimpio = true;
+    }
+}
 
 function escaparHTML(texto) {
     return texto
@@ -441,12 +459,12 @@ function crearIcono(tipo) {
         : document.getElementById('domicilio_reclamante').value.trim();
     const direccion = escaparHTML(direccionRaw);
     const claseDot = esEmisora ? 'pin-emisora' : 'pin-receptora';
-    const simbolo = esEmisora ? '♪' : '⌂';
+    const letra = esEmisora ? 'E' : 'R';
 
     return L.divIcon({
         className: '',
         html: `<div class="custom-pin">
-                 <div class="pin-dot ${claseDot}">${simbolo}</div>
+                 <div class="pin-dot ${claseDot}">${letra}</div>
                  <div class="pin-label">
                    <strong>${titulo}</strong>
                    ${direccion ? `<span class="pin-dir">${direccion}</span>` : ''}
@@ -495,7 +513,7 @@ function seleccionarModo(modo) {
 map.on('click', function(e) {
     ponerPin(modoActual, e.latlng.lat, e.latlng.lng);
     document.getElementById('map-status').textContent =
-        modoActual === 'emisora' ? 'Pin de Fuente Emisora ajustado manualmente.' : 'Pin de Fuente Receptora ajustado manualmente.';
+        modoActual === 'emisora' ? 'Pin de Fuente Emisora (E) ajustado.' : 'Pin de Fuente Receptora (R) ajustado.';
 });
 
 async function geocodificar(direccion) {
@@ -527,12 +545,11 @@ function encuadrarPinesSiExisten() {
 
 async function ubicarAutomatico(tipo) {
     const idCampo = tipo === 'emisora' ? 'cometida' : 'domicilio_reclamante';
-    const nombre = tipo === 'emisora' ? 'Fuente Emisora' : 'Fuente Receptora';
+    const nombre = tipo === 'emisora' ? 'Fuente Emisora (E)' : 'Fuente Receptora (R)';
     const direccion = document.getElementById(idCampo).value.trim();
     const status = document.getElementById('map-status');
 
     actualizarEtiquetasPines();
-
     if (direccion.length < 6) return;
 
     status.textContent = `Ubicando ${nombre}...`;
@@ -550,7 +567,6 @@ async function ubicarAutomatico(tipo) {
     }
 }
 
-// Búsqueda automática al dejar de escribir (1.2 segundos)
 document.getElementById('cometida').addEventListener('input', function() {
     actualizarEtiquetasPines();
     clearTimeout(timerEmisora);
@@ -600,51 +616,123 @@ function irAMiUbicacion() {
     );
 }
 
-function generarPDF() {
-    document.getElementById('out_cometida').textContent = document.getElementById('cometida').value;
-    document.getElementById('out_infractor').textContent = document.getElementById('infractor').value;
-    document.getElementById('out_run_infractor').textContent = document.getElementById('run_infractor').value;
+async function generarYEnviarPDF() {
+    const btn = document.getElementById('btn-generar-pdf');
+    const status = document.getElementById('map-status');
+    btn.disabled = true;
+    btn.textContent = 'Generando PDF...';
 
-    const notaDoc = document.getElementById('nota_doc').value.trim();
-    const outNota = document.getElementById('out_nota_doc');
-    if (notaDoc) {
-        outNota.textContent = notaDoc;
-        outNota.style.display = 'block';
-    } else {
-        outNota.style.display = 'none';
-    }
+    try {
+        // Llenar datos en la plantilla oculta del PDF
+        document.getElementById('out_cometida').textContent = document.getElementById('cometida').value.trim();
+        document.getElementById('out_infractor').textContent = document.getElementById('infractor').value.trim();
+        document.getElementById('out_run_infractor').textContent = document.getElementById('run_infractor').value.trim();
+        document.getElementById('out_n_infraccion').textContent = document.getElementById('n_infraccion').value.trim();
+        document.getElementById('out_reclamante').textContent = document.getElementById('reclamante').value.trim();
+        document.getElementById('out_run_reclamante').textContent = document.getElementById('run_reclamante').value.trim();
+        document.getElementById('out_domicilio_reclamante').textContent = document.getElementById('domicilio_reclamante').value.trim();
+        document.getElementById('out_telefono').textContent = document.getElementById('telefono').value.trim();
+        document.getElementById('out_inspector').textContent = document.getElementById('inspector').value.trim();
 
-    document.getElementById('out_n_infraccion').textContent = document.getElementById('n_infraccion').value;
-    document.getElementById('out_reclamante').textContent = document.getElementById('reclamante').value;
-    document.getElementById('out_run_reclamante').textContent = document.getElementById('run_reclamante').value;
-    document.getElementById('out_domicilio_reclamante').textContent = document.getElementById('domicilio_reclamante').value;
-    document.getElementById('out_telefono').textContent = document.getElementById('telefono').value;
-    document.getElementById('out_inspector').textContent = document.getElementById('inspector').value;
+        const obs = document.getElementById('observacion').value.trim();
+        const obsItem = document.getElementById('out_obs_item');
+        if (obs) {
+            document.getElementById('out_observacion').textContent = obs;
+            obsItem.style.display = 'list-item';
+        } else {
+            obsItem.style.display = 'none';
+        }
 
-    actualizarEtiquetasPines();
-    const numInf = document.getElementById('n_infraccion').value.trim();
-    document.title = numInf ? `Croquis_Ruidos_${numInf}` : 'Croquis_Ruidos_Molestos';
-
-    setTimeout(function() {
-        map.invalidateSize();
+        actualizarEtiquetasPines();
         encuadrarPinesSiExisten();
-        setTimeout(function() {
-            window.print();
-        }, 350);
-    }, 150);
+        await new Promise(r => setTimeout(r, 400));
+
+        // Capturar el mapa (ocultando temporalmente botones +/-)
+        const mapaEl = document.getElementById('mapa');
+        const zoomCtrl = mapaEl.querySelector('.leaflet-control-zoom');
+        if (zoomCtrl) zoomCtrl.style.display = 'none';
+
+        const mapCanvas = await html2canvas(mapaEl, {
+            useCORS: true,
+            allowTaint: false,
+            scale: 2,
+            backgroundColor: '#ffffff'
+        });
+
+        if (zoomCtrl) zoomCtrl.style.display = '';
+
+        document.getElementById('pdf-map-img').src = mapCanvas.toDataURL('image/jpeg', 0.95);
+        await new Promise(r => setTimeout(r, 150));
+
+        // Capturar la hoja completa del croquis y convertirla a PDF
+        const sheetEl = document.getElementById('pdf-sheet');
+        const sheetCanvas = await html2canvas(sheetEl, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            useCORS: true
+        });
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'letter'
+        });
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const imgData = sheetCanvas.toDataURL('image/jpeg', 0.95);
+        let imgWidth = pageWidth;
+        let imgHeight = (sheetCanvas.height * imgWidth) / sheetCanvas.width;
+
+        if (imgHeight > pageHeight) {
+            imgHeight = pageHeight;
+            imgWidth = (sheetCanvas.width * imgHeight) / sheetCanvas.height;
+        }
+
+        const xOffset = (pageWidth - imgWidth) / 2;
+        pdf.addImage(imgData, 'JPEG', xOffset, 0, imgWidth, imgHeight);
+
+        const numInf = document.getElementById('n_infraccion').value.trim();
+        const fileName = numInf ? `Croquis_Ruidos_${numInf}.pdf` : 'Croquis_Ruidos_Molestos.pdf';
+        const pdfBlob = pdf.output('blob');
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+        // Compartir directo por WhatsApp si el navegador soporta compartir archivos
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({
+                files: [pdfFile],
+                title: fileName
+            });
+            status.textContent = 'PDF generado y listo para enviar.';
+        } else {
+            // Respaldo: descarga automática del PDF
+            pdf.save(fileName);
+            status.textContent = `PDF descargado como ${fileName}.`;
+        }
+    } catch (err) {
+        if (err && err.name === 'AbortError') {
+            status.textContent = 'Envío cancelado.';
+        } else {
+            status.textContent = 'No se pudo generar el PDF automático. Revisa tu conexión e inténtalo de nuevo.';
+        }
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generar PDF y Enviar por WhatsApp';
+    }
 }
 
 function limpiarFormulario() {
     document.getElementById('cometida').value = '';
     document.getElementById('infractor').value = '';
     document.getElementById('run_infractor').value = '';
-    document.getElementById('nota_doc').value = '';
     document.getElementById('n_infraccion').value = '';
     document.getElementById('reclamante').value = '';
     document.getElementById('run_reclamante').value = '';
     document.getElementById('domicilio_reclamante').value = '';
     document.getElementById('telefono').value = '';
     document.getElementById('inspector').value = '';
+    document.getElementById('observacion').value = '';
     document.getElementById('map-status').textContent = '';
 
     if (markerEmisora) { map.removeLayer(markerEmisora); markerEmisora = null; }
