@@ -930,4 +930,136 @@ async function generarYEnviarPDF() {
 
     try {
         const esAuto = vistaActual === 'auto';
-        document.getElementById('pdf-top-normal').style.display = esAuto ? 'none'
+        document.getElementById('pdf-top-normal').style.display = esAuto ? 'none' : 'table';
+        document.getElementById('pdf-top-auto').style.display = esAuto ? 'table' : 'none';
+        document.getElementById('pdf-title-text').textContent = esAuto ? 'CROQUIS RUIDOS MOLESTOS - AUTOMÓVIL' : 'CROQUIS RUIDOS MOLESTOS';
+
+        if (esAuto) {
+            document.getElementById('out_patente').textContent = document.getElementById('patente').value.trim().toUpperCase();
+            document.getElementById('out_marca').textContent = document.getElementById('marca').value.trim();
+            document.getElementById('out_color').textContent = document.getElementById('color').value.trim();
+            document.getElementById('out_cometida_auto').textContent = document.getElementById('cometida_auto').value.trim();
+            document.getElementById('out_n_infraccion_auto').textContent = document.getElementById('n_infraccion_auto').value.trim();
+        } else {
+            document.getElementById('out_cometida').textContent = document.getElementById('cometida').value.trim();
+            document.getElementById('out_infractor').textContent = document.getElementById('infractor').value.trim();
+            document.getElementById('out_run_infractor').textContent = document.getElementById('run_infractor').value.trim();
+            document.getElementById('out_n_infraccion').textContent = document.getElementById('n_infraccion').value.trim();
+        }
+
+        document.getElementById('out_reclamante').textContent = document.getElementById('reclamante').value.trim();
+        document.getElementById('out_run_reclamante').textContent = document.getElementById('run_reclamante').value.trim();
+        document.getElementById('out_domicilio_reclamante').textContent = document.getElementById('domicilio_reclamante').value.trim();
+        document.getElementById('out_telefono').textContent = document.getElementById('telefono').value.trim();
+        document.getElementById('out_inspector').textContent = document.getElementById('inspector').value.trim();
+
+        const obs = document.getElementById('observacion').value.trim();
+        const obsRow = document.getElementById('out_obs_row');
+        if (obs) {
+            document.getElementById('out_observacion').textContent = obs;
+            obsRow.style.display = 'table-row';
+        } else {
+            obsRow.style.display = 'none';
+        }
+
+        encuadrarPinesSiExisten();
+        await new Promise(r => setTimeout(r, 400));
+
+        const mapaEl = document.getElementById('mapa');
+        const zoomCtrl = mapaEl.querySelector('.leaflet-control-zoom');
+        if (zoomCtrl) zoomCtrl.style.display = 'none';
+
+        const mapCanvas = await html2canvas(mapaEl, {
+            useCORS: true,
+            allowTaint: false,
+            scale: 2,
+            backgroundColor: '#ffffff'
+        });
+
+        if (zoomCtrl) zoomCtrl.style.display = '';
+
+        document.getElementById('pdf-map-img').src = mapCanvas.toDataURL('image/jpeg', 0.95);
+        await new Promise(r => setTimeout(r, 150));
+
+        const sheetEl = document.getElementById('pdf-sheet');
+        const sheetCanvas = await html2canvas(sheetEl, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            useCORS: true
+        });
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'letter'
+        });
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const imgData = sheetCanvas.toDataURL('image/jpeg', 0.95);
+        let imgWidth = pageWidth;
+        let imgHeight = (sheetCanvas.height * imgWidth) / sheetCanvas.width;
+
+        if (imgHeight > pageHeight) {
+            imgHeight = pageHeight;
+            imgWidth = (sheetCanvas.width * imgHeight) / sheetCanvas.height;
+        }
+
+        const xOffset = (pageWidth - imgWidth) / 2;
+        pdf.addImage(imgData, 'JPEG', xOffset, 0, imgWidth, imgHeight);
+
+        const numInf = (esAuto ? document.getElementById('n_infraccion_auto') : document.getElementById('n_infraccion')).value.trim();
+        const prefijo = esAuto ? 'Croquis_Auto' : 'Croquis_Ruidos';
+        const fileName = numInf ? `${prefijo}_${numInf}.pdf` : `${prefijo}.pdf`;
+        const pdfBlob = pdf.output('blob');
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({
+                files: [pdfFile],
+                title: fileName
+            });
+            status.textContent = 'PDF generado y listo para enviar.';
+        } else {
+            pdf.save(fileName);
+            status.textContent = `PDF descargado como ${fileName}.`;
+        }
+    } catch (err) {
+        if (err && err.name === 'AbortError') {
+            status.textContent = 'Envío cancelado.';
+        } else {
+            status.textContent = 'No se pudo generar el PDF automático. Revisa tu conexión e inténtalo de nuevo.';
+        }
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generar PDF y Enviar por WhatsApp';
+    }
+}
+
+function limpiarFormulario() {
+    document.getElementById('cometida').value = '';
+    document.getElementById('infractor').value = '';
+    document.getElementById('run_infractor').value = '';
+    document.getElementById('n_infraccion').value = '';
+    document.getElementById('patente').value = '';
+    document.getElementById('marca').value = '';
+    document.getElementById('color').value = '';
+    document.getElementById('cometida_auto').value = '';
+    document.getElementById('n_infraccion_auto').value = '';
+    document.getElementById('reclamante').value = '';
+    document.getElementById('run_reclamante').value = '';
+    document.getElementById('domicilio_reclamante').value = '';
+    document.getElementById('telefono').value = '';
+    document.getElementById('inspector').value = '';
+    document.getElementById('observacion').value = '';
+    document.getElementById('map-status').textContent = '';
+    boxMarcas.style.display = 'none';
+
+    if (markerEmisora) { map.removeLayer(markerEmisora); markerEmisora = null; }
+    if (markerReceptora) { map.removeLayer(markerReceptora); markerReceptora = null; }
+}
+</script>
+
+</body>
+</html>
