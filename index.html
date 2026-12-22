@@ -20,6 +20,34 @@
             max-width: 480px;
             margin: 0 auto;
         }
+        .top-nav {
+            margin-bottom: 14px;
+        }
+        .btn-nav {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 8px;
+            border: 1px solid #4b5563;
+            background-color: #1f2937;
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-nav-auto {
+            border-color: #25D366;
+            background-color: #0f2918;
+            color: #4ade80;
+        }
+        .btn-nav-back {
+            background-color: #1e293b;
+            border-color: #64748b;
+            color: #fff;
+        }
         h2 {
             text-align: center;
             margin-bottom: 5px;
@@ -168,8 +196,8 @@
             pointer-events: auto;
         }
         .pin-dot {
-            width: 24px;
-            height: 24px;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
             color: #fff;
             font-size: 13px;
@@ -266,28 +294,62 @@
 <body>
 
 <div class="form-container">
-    <h2>Croquis Ruidos Molestos</h2>
+    <!-- Botón de navegación superior -->
+    <div class="top-nav">
+        <button type="button" id="btn-ir-auto" class="btn-nav btn-nav-auto" onclick="cambiarVista('auto')">Automóvil</button>
+        <button type="button" id="btn-volver" class="btn-nav btn-nav-back" style="display:none;" onclick="cambiarVista('normal')">← Atrás</button>
+    </div>
+
+    <h2 id="titulo-pagina">Croquis Ruidos Molestos</h2>
     <p class="subtitle">Al escribir las direcciones se ubican automáticamente en el mapa</p>
 
-    <div class="section-title">Datos Infractor</div>
+    <!-- Sección exclusiva: Datos Infractor (modo normal) -->
+    <div id="bloque-normal">
+        <div class="section-title">Datos Infractor</div>
+        <div class="field">
+            <label>Dirección :</label>
+            <input type="text" id="cometida">
+        </div>
+        <div class="field">
+            <label>Infractor :</label>
+            <input type="text" id="infractor">
+        </div>
+        <div class="field">
+            <label>RUN :</label>
+            <input type="text" id="run_infractor">
+        </div>
+        <div class="field">
+            <label>N° Infracción :</label>
+            <input type="tel" inputmode="numeric" id="n_infraccion">
+        </div>
+    </div>
 
-    <div class="field">
-        <label>Dirección :</label>
-        <input type="text" id="cometida">
-    </div>
-    <div class="field">
-        <label>Infractor :</label>
-        <input type="text" id="infractor">
-    </div>
-    <div class="field">
-        <label>RUN :</label>
-        <input type="text" id="run_infractor">
-    </div>
-    <div class="field">
-        <label>N° Infracción :</label>
-        <input type="tel" inputmode="numeric" id="n_infraccion">
+    <!-- Sección exclusiva: Datos Automóvil (modo automóvil) -->
+    <div id="bloque-auto" style="display:none;">
+        <div class="section-title">Datos Automóvil</div>
+        <div class="field">
+            <label>Patente de vehículo :</label>
+            <input type="text" id="patente" autocapitalize="characters">
+        </div>
+        <div class="field">
+            <label>Marca :</label>
+            <input type="text" id="marca">
+        </div>
+        <div class="field">
+            <label>Color :</label>
+            <input type="text" id="color">
+        </div>
+        <div class="field">
+            <label>Dirección :</label>
+            <input type="text" id="cometida_auto">
+        </div>
+        <div class="field">
+            <label>N° Infracción :</label>
+            <input type="tel" inputmode="numeric" id="n_infraccion_auto">
+        </div>
     </div>
 
+    <!-- Sección compartida: Datos del Reclamante -->
     <div class="section-title">Datos del Reclamante</div>
 
     <div class="field">
@@ -355,8 +417,10 @@
 
 <!-- Plantilla oculta para construir el PDF -->
 <div id="pdf-sheet">
-    <div class="pdf-title">CROQUIS RUIDOS MOLESTOS</div>
-    <table class="pdf-table">
+    <div class="pdf-title" id="pdf-title-text">CROQUIS RUIDOS MOLESTOS</div>
+
+    <!-- Tabla superior: modo normal -->
+    <table class="pdf-table" id="pdf-top-normal">
         <tr>
             <td class="pdf-label">DIRECCIÓN</td>
             <td class="pdf-colon">:</td>
@@ -376,6 +440,35 @@
             <td class="pdf-label">N° INFRACCIÓN</td>
             <td class="pdf-colon">:</td>
             <td id="out_n_infraccion"></td>
+        </tr>
+    </table>
+
+    <!-- Tabla superior: modo automóvil -->
+    <table class="pdf-table" id="pdf-top-auto" style="display:none;">
+        <tr>
+            <td class="pdf-label">PATENTE</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_patente"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">MARCA</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_marca"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">COLOR</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_color"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">DIRECCIÓN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_cometida_auto"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">N° INFRACCIÓN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_n_infraccion_auto"></td>
         </tr>
     </table>
 
@@ -416,12 +509,19 @@
 </div>
 
 <script>
+let vistaActual = 'normal'; // 'normal' o 'auto'
 let modoActual = 'emisora';
 let markerEmisora = null;
 let markerReceptora = null;
 let timerEmisora = null;
 let timerReceptora = null;
 let usandoMapaLimpio = true;
+
+const svgAuto = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="#ffffff" aria-hidden="true">
+    <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.04 3H5.81l1.04-3zM19 17H5v-4.66l.12-.34h13.77l.11.34V17z"/>
+    <circle cx="7.5" cy="14.5" r="1.5"/>
+    <circle cx="16.5" cy="14.5" r="1.5"/>
+</svg>`;
 
 // Mapa centrado por defecto en Las Condes, Santiago
 const map = L.map('mapa').setView([-33.4172, -70.5920], 16);
@@ -441,6 +541,27 @@ const capaOSM = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 });
 
 capaLimpia.addTo(map);
+
+function getIdDireccionEmisora() {
+    return vistaActual === 'auto' ? 'cometida_auto' : 'cometida';
+}
+
+function cambiarVista(vista) {
+    vistaActual = vista;
+    const esAuto = vista === 'auto';
+
+    document.getElementById('bloque-normal').style.display = esAuto ? 'none' : 'block';
+    document.getElementById('bloque-auto').style.display = esAuto ? 'block' : 'none';
+    document.getElementById('btn-ir-auto').style.display = esAuto ? 'none' : 'flex';
+    document.getElementById('btn-volver').style.display = esAuto ? 'flex' : 'none';
+    document.getElementById('titulo-pagina').textContent = esAuto ? 'Croquis Ruidos Molestos - Automóvil' : 'Croquis Ruidos Molestos';
+    document.getElementById('btn-mode-emisora').textContent = esAuto ? 'Mover Automóvil' : 'Mover Emisora (E)';
+    document.getElementById('map-status').textContent = '';
+
+    actualizarEtiquetasPines();
+    setTimeout(() => map.invalidateSize(), 100);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 function cambiarCapaMapa() {
     const btn = document.getElementById('btn-cambiar-capa');
@@ -469,23 +590,25 @@ function crearIcono(tipo) {
     const esEmisora = tipo === 'emisora';
     const titulo = esEmisora ? 'FUENTE EMISORA' : 'FUENTE RECEPTORA';
     const direccionRaw = esEmisora
-        ? document.getElementById('cometida').value.trim()
+        ? document.getElementById(getIdDireccionEmisora()).value.trim()
         : document.getElementById('domicilio_reclamante').value.trim();
     const direccion = escaparHTML(direccionRaw);
     const claseDot = esEmisora ? 'pin-emisora' : 'pin-receptora';
-    const letra = esEmisora ? 'E' : 'R';
+    const contenidoPin = esEmisora
+        ? (vistaActual === 'auto' ? svgAuto : 'E')
+        : 'R';
 
     return L.divIcon({
         className: '',
         html: `<div class="custom-pin">
-                 <div class="pin-dot ${claseDot}">${letra}</div>
+                 <div class="pin-dot ${claseDot}">${contenidoPin}</div>
                  <div class="pin-label">
                    <strong>${titulo}</strong>
                    ${direccion ? `<span class="pin-dir">${direccion}</span>` : ''}
                  </div>
                </div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12]
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
     });
 }
 
@@ -526,8 +649,12 @@ function seleccionarModo(modo) {
 
 map.on('click', function(e) {
     ponerPin(modoActual, e.latlng.lat, e.latlng.lng);
-    document.getElementById('map-status').textContent =
-        modoActual === 'emisora' ? 'Pin de Fuente Emisora (E) ajustado.' : 'Pin de Fuente Receptora (R) ajustado.';
+    if (modoActual === 'emisora') {
+        document.getElementById('map-status').textContent =
+            vistaActual === 'auto' ? 'Pin de Automóvil ajustado.' : 'Pin de Fuente Emisora (E) ajustado.';
+    } else {
+        document.getElementById('map-status').textContent = 'Pin de Fuente Receptora (R) ajustado.';
+    }
 });
 
 async function geocodificar(direccion) {
@@ -558,8 +685,10 @@ function encuadrarPinesSiExisten() {
 }
 
 async function ubicarAutomatico(tipo) {
-    const idCampo = tipo === 'emisora' ? 'cometida' : 'domicilio_reclamante';
-    const nombre = tipo === 'emisora' ? 'Fuente Emisora (E)' : 'Fuente Receptora (R)';
+    const idCampo = tipo === 'emisora' ? getIdDireccionEmisora() : 'domicilio_reclamante';
+    const nombre = tipo === 'emisora'
+        ? (vistaActual === 'auto' ? 'Fuente Emisora (Automóvil)' : 'Fuente Emisora (E)')
+        : 'Fuente Receptora (R)';
     const direccion = document.getElementById(idCampo).value.trim();
     const status = document.getElementById('map-status');
 
@@ -587,6 +716,12 @@ document.getElementById('cometida').addEventListener('input', function() {
     timerEmisora = setTimeout(() => ubicarAutomatico('emisora'), 1200);
 });
 
+document.getElementById('cometida_auto').addEventListener('input', function() {
+    actualizarEtiquetasPines();
+    clearTimeout(timerEmisora);
+    timerEmisora = setTimeout(() => ubicarAutomatico('emisora'), 1200);
+});
+
 document.getElementById('domicilio_reclamante').addEventListener('input', function() {
     actualizarEtiquetasPines();
     clearTimeout(timerReceptora);
@@ -594,10 +729,11 @@ document.getElementById('domicilio_reclamante').addEventListener('input', functi
 });
 
 document.getElementById('cometida').addEventListener('change', () => ubicarAutomatico('emisora'));
+document.getElementById('cometida_auto').addEventListener('change', () => ubicarAutomatico('emisora'));
 document.getElementById('domicilio_reclamante').addEventListener('change', () => ubicarAutomatico('receptora'));
 
 async function buscarAmbasDirecciones() {
-    const dirEmisora = document.getElementById('cometida').value.trim();
+    const dirEmisora = document.getElementById(getIdDireccionEmisora()).value.trim();
     const dirReceptora = document.getElementById('domicilio_reclamante').value.trim();
     const status = document.getElementById('map-status');
 
@@ -618,10 +754,24 @@ async function generarYEnviarPDF() {
     btn.textContent = 'Generando PDF...';
 
     try {
-        document.getElementById('out_cometida').textContent = document.getElementById('cometida').value.trim();
-        document.getElementById('out_infractor').textContent = document.getElementById('infractor').value.trim();
-        document.getElementById('out_run_infractor').textContent = document.getElementById('run_infractor').value.trim();
-        document.getElementById('out_n_infraccion').textContent = document.getElementById('n_infraccion').value.trim();
+        const esAuto = vistaActual === 'auto';
+        document.getElementById('pdf-top-normal').style.display = esAuto ? 'none' : 'table';
+        document.getElementById('pdf-top-auto').style.display = esAuto ? 'table' : 'none';
+        document.getElementById('pdf-title-text').textContent = esAuto ? 'CROQUIS RUIDOS MOLESTOS - AUTOMÓVIL' : 'CROQUIS RUIDOS MOLESTOS';
+
+        if (esAuto) {
+            document.getElementById('out_patente').textContent = document.getElementById('patente').value.trim().toUpperCase();
+            document.getElementById('out_marca').textContent = document.getElementById('marca').value.trim();
+            document.getElementById('out_color').textContent = document.getElementById('color').value.trim();
+            document.getElementById('out_cometida_auto').textContent = document.getElementById('cometida_auto').value.trim();
+            document.getElementById('out_n_infraccion_auto').textContent = document.getElementById('n_infraccion_auto').value.trim();
+        } else {
+            document.getElementById('out_cometida').textContent = document.getElementById('cometida').value.trim();
+            document.getElementById('out_infractor').textContent = document.getElementById('infractor').value.trim();
+            document.getElementById('out_run_infractor').textContent = document.getElementById('run_infractor').value.trim();
+            document.getElementById('out_n_infraccion').textContent = document.getElementById('n_infraccion').value.trim();
+        }
+
         document.getElementById('out_reclamante').textContent = document.getElementById('reclamante').value.trim();
         document.getElementById('out_run_reclamante').textContent = document.getElementById('run_reclamante').value.trim();
         document.getElementById('out_domicilio_reclamante').textContent = document.getElementById('domicilio_reclamante').value.trim();
@@ -685,8 +835,9 @@ async function generarYEnviarPDF() {
         const xOffset = (pageWidth - imgWidth) / 2;
         pdf.addImage(imgData, 'JPEG', xOffset, 0, imgWidth, imgHeight);
 
-        const numInf = document.getElementById('n_infraccion').value.trim();
-        const fileName = numInf ? `Croquis_Ruidos_${numInf}.pdf` : 'Croquis_Ruidos_Molestos.pdf';
+        const numInf = (esAuto ? document.getElementById('n_infraccion_auto') : document.getElementById('n_infraccion')).value.trim();
+        const prefijo = esAuto ? 'Croquis_Auto' : 'Croquis_Ruidos';
+        const fileName = numInf ? `${prefijo}_${numInf}.pdf` : `${prefijo}.pdf`;
         const pdfBlob = pdf.output('blob');
         const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
@@ -717,6 +868,11 @@ function limpiarFormulario() {
     document.getElementById('infractor').value = '';
     document.getElementById('run_infractor').value = '';
     document.getElementById('n_infraccion').value = '';
+    document.getElementById('patente').value = '';
+    document.getElementById('marca').value = '';
+    document.getElementById('color').value = '';
+    document.getElementById('cometida_auto').value = '';
+    document.getElementById('n_infraccion_auto').value = '';
     document.getElementById('reclamante').value = '';
     document.getElementById('run_reclamante').value = '';
     document.getElementById('domicilio_reclamante').value = '';
