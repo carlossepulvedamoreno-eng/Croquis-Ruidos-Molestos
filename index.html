@@ -71,6 +71,7 @@
         .field {
             margin-bottom: 10px;
             text-align: left;
+            position: relative;
         }
         .field label {
             display: block;
@@ -90,6 +91,38 @@
             font-size: 15px;
             box-sizing: border-box;
             font-family: Arial, sans-serif;
+        }
+        /* Lista desplegable personalizada para Marca */
+        .autocomplete-list {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: #1a1a1a;
+            border: 1px solid #25D366;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            max-height: 210px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.65);
+        }
+        .autocomplete-item {
+            padding: 11px 12px;
+            font-size: 15px;
+            color: #fff;
+            border-bottom: 1px solid #2a2a2a;
+            cursor: pointer;
+        }
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+        .autocomplete-item:active,
+        .autocomplete-item:hover {
+            background-color: #25D366;
+            color: #000;
+            font-weight: bold;
         }
         .map-controls {
             display: grid;
@@ -188,11 +221,11 @@
             line-height: 1.4;
         }
 
-        /* Estilos de marcadores personalizados en el mapa */
+        /* Estilos de marcadores con etiqueta inteligente anticolisión */
         .custom-pin {
-            display: flex;
-            align-items: flex-start;
-            gap: 6px;
+            position: relative;
+            width: 26px;
+            height: 26px;
             pointer-events: auto;
         }
         .pin-dot {
@@ -207,24 +240,53 @@
             justify-content: center;
             border: 2px solid #fff;
             box-shadow: 0 2px 5px rgba(0,0,0,0.45);
-            flex-shrink: 0;
+            box-sizing: border-box;
             line-height: 1;
+            position: relative;
+            z-index: 2;
         }
         .pin-emisora { background-color: #5b2d90; }
         .pin-receptora { background-color: #1d4ed8; }
         .pin-label {
+            position: absolute;
             background: rgba(255,255,255,0.96);
             color: #111;
-            padding: 3px 7px;
+            padding: 4px 7px;
             border-radius: 4px;
             font-size: 11px;
             line-height: 1.25;
             border: 1px solid #cbd5e1;
             box-shadow: 0 1px 3px rgba(0,0,0,0.22);
-            max-width: 165px;
+            width: max-content;
+            min-width: 105px;
+            max-width: 145px;
             white-space: normal;
             word-wrap: break-word;
             text-align: left;
+            z-index: 1;
+        }
+        .custom-pin.label-right .pin-label {
+            left: 32px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .custom-pin.label-left .pin-label {
+            right: 32px;
+            top: 50%;
+            transform: translateY(-50%);
+            text-align: right;
+        }
+        .custom-pin.label-top .pin-label {
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+        }
+        .custom-pin.label-bottom .pin-label {
+            top: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
         }
         .pin-label strong {
             display: block;
@@ -333,7 +395,8 @@
         </div>
         <div class="field">
             <label>Marca :</label>
-            <input type="text" id="marca">
+            <input type="text" id="marca" autocomplete="off">
+            <div id="lista-marcas-box" class="autocomplete-list"></div>
         </div>
         <div class="field">
             <label>Color :</label>
@@ -509,6 +572,86 @@
 </div>
 
 <script>
+// Lista completa de marcas de autos, SUV, camionetas, furgones, camiones y buses en Chile (incluyendo chinas)
+const marcasVehiculos = [
+    "Agrale", "Alfa Romeo", "Aston Martin", "Audi", "AVATR",
+    "BAIC", "Bentley", "Bestune", "BMW", "Brilliance", "Busscar", "BYD",
+    "Cadillac", "Caio", "CAMC", "Changan", "Chery", "Chevrolet", "Chrysler", "Citroën", "Comil", "Cupra",
+    "DAF", "Deepal", "DFM", "DFSK", "Dodge", "Dongfeng", "DS Automobiles",
+    "Exeed",
+    "Farizon", "FAW", "Ferrari", "Fiat", "Ford", "Ford Trucks", "Foton", "Freightliner", "Fuso",
+    "GAC Motor", "Geely", "GMC", "Golden Dragon", "Great Wall (GWM)",
+    "Haval", "Higer", "Hino", "Honda", "Hyundai",
+    "Infiniti", "International", "Irizar", "Isuzu", "Iveco",
+    "JAC", "Jaecoo", "Jaguar", "Jeep", "Jetour", "JIM", "JMC",
+    "Kaiyi", "Karry", "Kenworth", "KGM", "Kia", "King Long", "KYC",
+    "Lada", "Lamborghini", "Land Rover", "Landking", "Leapmotor", "Lexus", "Lincoln", "Livan", "Lotus", "Lynk & Co",
+    "Mack", "Mahindra", "MAN", "Marcopolo", "Mascarello", "Maserati", "Maxus", "Mazda", "McLaren", "Mercedes-Benz", "MG", "MINI", "Mitsubishi", "Mitsubishi Fuso", "Modasa",
+    "Nammi", "Neobus", "Neta", "Nevo", "Nissan", "Nissan UD",
+    "Omoda", "Opel", "Ora",
+    "Peterbilt", "Peugeot", "Poer", "Porsche",
+    "RAM", "Renault", "Renault Trucks", "Riddara", "Rolls-Royce",
+    "Scania", "SEAT", "Shacman", "Shineray", "Sinotruk (Howo / Sitrak)", "Škoda", "Smart", "Soueast", "SsangYong", "Subaru", "Suzuki", "SWM",
+    "Tank", "Tesla", "Toyota",
+    "UD Trucks",
+    "Volare", "Volkswagen", "Volkswagen Camiones", "Volvo", "Volvo Trucks",
+    "Western Star",
+    "XCMG",
+    "Yutong",
+    "Zeekr", "Zhongtong", "ZNA", "ZX Auto"
+];
+
+function normalizarTexto(texto) {
+    return texto
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+}
+
+const inputMarca = document.getElementById('marca');
+const boxMarcas = document.getElementById('lista-marcas-box');
+
+function mostrarSugerenciasMarca() {
+    const consulta = normalizarTexto(inputMarca.value.trim());
+    boxMarcas.innerHTML = '';
+
+    if (!consulta) {
+        boxMarcas.style.display = 'none';
+        return;
+    }
+
+    const coincidencias = marcasVehiculos.filter(m => normalizarTexto(m).startsWith(consulta));
+
+    if (coincidencias.length === 0) {
+        boxMarcas.style.display = 'none';
+        return;
+    }
+
+    coincidencias.forEach(marca => {
+        const item = document.createElement('div');
+        item.className = 'autocomplete-item';
+        item.textContent = marca;
+        item.addEventListener('pointerdown', function(e) {
+            e.preventDefault();
+            inputMarca.value = marca;
+            boxMarcas.style.display = 'none';
+        });
+        boxMarcas.appendChild(item);
+    });
+
+    boxMarcas.style.display = 'block';
+}
+
+inputMarca.addEventListener('input', mostrarSugerenciasMarca);
+inputMarca.addEventListener('focus', function() {
+    if (inputMarca.value.trim()) mostrarSugerenciasMarca();
+});
+document.addEventListener('click', function(e) {
+    if (e.target !== inputMarca && !boxMarcas.contains(e.target)) {
+        boxMarcas.style.display = 'none';
+    }
+});
+
 let vistaActual = 'normal'; // 'normal' o 'auto'
 let modoActual = 'emisora';
 let markerEmisora = null;
@@ -557,6 +700,7 @@ function cambiarVista(vista) {
     document.getElementById('titulo-pagina').textContent = esAuto ? 'Croquis Ruidos Molestos - Automóvil' : 'Croquis Ruidos Molestos';
     document.getElementById('btn-mode-emisora').textContent = esAuto ? 'Mover Automóvil' : 'Mover Emisora (E)';
     document.getElementById('map-status').textContent = '';
+    boxMarcas.style.display = 'none';
 
     actualizarEtiquetasPines();
     setTimeout(() => map.invalidateSize(), 100);
@@ -586,7 +730,33 @@ function escaparHTML(texto) {
         .replace(/"/g, '&quot;');
 }
 
-function crearIcono(tipo) {
+// Calcula hacia qué lado debe salir cada etiqueta para nunca taparse
+function calcularLadosEtiquetas() {
+    if (!markerEmisora || !markerReceptora) {
+        return { emisora: 'label-left', receptora: 'label-right' };
+    }
+
+    const pE = map.latLngToContainerPoint(markerEmisora.getLatLng());
+    const pR = map.latLngToContainerPoint(markerReceptora.getLatLng());
+    const dx = pE.x - pR.x;
+    const dy = pE.y - pR.y;
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+        if (dx <= 0) {
+            return { emisora: 'label-left', receptora: 'label-right' };
+        } else {
+            return { emisora: 'label-right', receptora: 'label-left' };
+        }
+    } else {
+        if (dy <= 0) {
+            return { emisora: 'label-top', receptora: 'label-bottom' };
+        } else {
+            return { emisora: 'label-bottom', receptora: 'label-top' };
+        }
+    }
+}
+
+function crearIcono(tipo, ladoClase) {
     const esEmisora = tipo === 'emisora';
     const titulo = esEmisora ? 'FUENTE EMISORA' : 'FUENTE RECEPTORA';
     const direccionRaw = esEmisora
@@ -600,7 +770,7 @@ function crearIcono(tipo) {
 
     return L.divIcon({
         className: '',
-        html: `<div class="custom-pin">
+        html: `<div class="custom-pin ${ladoClase}">
                  <div class="pin-dot ${claseDot}">${contenidoPin}</div>
                  <div class="pin-label">
                    <strong>${titulo}</strong>
@@ -613,32 +783,34 @@ function crearIcono(tipo) {
 }
 
 function actualizarEtiquetasPines() {
-    if (markerEmisora) markerEmisora.setIcon(crearIcono('emisora'));
-    if (markerReceptora) markerReceptora.setIcon(crearIcono('receptora'));
+    const lados = calcularLadosEtiquetas();
+    if (markerEmisora) markerEmisora.setIcon(crearIcono('emisora', lados.emisora));
+    if (markerReceptora) markerReceptora.setIcon(crearIcono('receptora', lados.receptora));
 }
 
 function ponerPin(tipo, lat, lng) {
     if (tipo === 'emisora') {
         if (markerEmisora) {
             markerEmisora.setLatLng([lat, lng]);
-            markerEmisora.setIcon(crearIcono('emisora'));
         } else {
             markerEmisora = L.marker([lat, lng], {
                 draggable: true,
-                icon: crearIcono('emisora')
+                icon: crearIcono('emisora', 'label-left')
             }).addTo(map);
+            markerEmisora.on('dragend', actualizarEtiquetasPines);
         }
     } else {
         if (markerReceptora) {
             markerReceptora.setLatLng([lat, lng]);
-            markerReceptora.setIcon(crearIcono('receptora'));
         } else {
             markerReceptora = L.marker([lat, lng], {
                 draggable: true,
-                icon: crearIcono('receptora')
+                icon: crearIcono('receptora', 'label-right')
             }).addTo(map);
+            markerReceptora.on('dragend', actualizarEtiquetasPines);
         }
     }
+    actualizarEtiquetasPines();
 }
 
 function seleccionarModo(modo) {
@@ -656,6 +828,8 @@ map.on('click', function(e) {
         document.getElementById('map-status').textContent = 'Pin de Fuente Receptora (R) ajustado.';
     }
 });
+
+map.on('zoomend', actualizarEtiquetasPines);
 
 async function geocodificar(direccion) {
     if (!direccion || direccion.length < 5) return null;
@@ -678,10 +852,11 @@ function encuadrarPinesSiExisten() {
     if (markerEmisora) puntos.push(markerEmisora.getLatLng());
     if (markerReceptora) puntos.push(markerReceptora.getLatLng());
     if (puntos.length === 2) {
-        map.fitBounds(puntos, { padding: [65, 65], maxZoom: 18 });
+        map.fitBounds(puntos, { paddingTopLeft: [95, 85], paddingBottomRight: [95, 85], maxZoom: 18 });
     } else if (puntos.length === 1) {
         map.setView(puntos[0], 17);
     }
+    actualizarEtiquetasPines();
 }
 
 async function ubicarAutomatico(tipo) {
@@ -755,136 +930,4 @@ async function generarYEnviarPDF() {
 
     try {
         const esAuto = vistaActual === 'auto';
-        document.getElementById('pdf-top-normal').style.display = esAuto ? 'none' : 'table';
-        document.getElementById('pdf-top-auto').style.display = esAuto ? 'table' : 'none';
-        document.getElementById('pdf-title-text').textContent = esAuto ? 'CROQUIS RUIDOS MOLESTOS - AUTOMÓVIL' : 'CROQUIS RUIDOS MOLESTOS';
-
-        if (esAuto) {
-            document.getElementById('out_patente').textContent = document.getElementById('patente').value.trim().toUpperCase();
-            document.getElementById('out_marca').textContent = document.getElementById('marca').value.trim();
-            document.getElementById('out_color').textContent = document.getElementById('color').value.trim();
-            document.getElementById('out_cometida_auto').textContent = document.getElementById('cometida_auto').value.trim();
-            document.getElementById('out_n_infraccion_auto').textContent = document.getElementById('n_infraccion_auto').value.trim();
-        } else {
-            document.getElementById('out_cometida').textContent = document.getElementById('cometida').value.trim();
-            document.getElementById('out_infractor').textContent = document.getElementById('infractor').value.trim();
-            document.getElementById('out_run_infractor').textContent = document.getElementById('run_infractor').value.trim();
-            document.getElementById('out_n_infraccion').textContent = document.getElementById('n_infraccion').value.trim();
-        }
-
-        document.getElementById('out_reclamante').textContent = document.getElementById('reclamante').value.trim();
-        document.getElementById('out_run_reclamante').textContent = document.getElementById('run_reclamante').value.trim();
-        document.getElementById('out_domicilio_reclamante').textContent = document.getElementById('domicilio_reclamante').value.trim();
-        document.getElementById('out_telefono').textContent = document.getElementById('telefono').value.trim();
-        document.getElementById('out_inspector').textContent = document.getElementById('inspector').value.trim();
-
-        const obs = document.getElementById('observacion').value.trim();
-        const obsRow = document.getElementById('out_obs_row');
-        if (obs) {
-            document.getElementById('out_observacion').textContent = obs;
-            obsRow.style.display = 'table-row';
-        } else {
-            obsRow.style.display = 'none';
-        }
-
-        actualizarEtiquetasPines();
-        encuadrarPinesSiExisten();
-        await new Promise(r => setTimeout(r, 400));
-
-        const mapaEl = document.getElementById('mapa');
-        const zoomCtrl = mapaEl.querySelector('.leaflet-control-zoom');
-        if (zoomCtrl) zoomCtrl.style.display = 'none';
-
-        const mapCanvas = await html2canvas(mapaEl, {
-            useCORS: true,
-            allowTaint: false,
-            scale: 2,
-            backgroundColor: '#ffffff'
-        });
-
-        if (zoomCtrl) zoomCtrl.style.display = '';
-
-        document.getElementById('pdf-map-img').src = mapCanvas.toDataURL('image/jpeg', 0.95);
-        await new Promise(r => setTimeout(r, 150));
-
-        const sheetEl = document.getElementById('pdf-sheet');
-        const sheetCanvas = await html2canvas(sheetEl, {
-            scale: 2,
-            backgroundColor: '#ffffff',
-            useCORS: true
-        });
-
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({
-            orientation: 'portrait',
-            unit: 'mm',
-            format: 'letter'
-        });
-
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const imgData = sheetCanvas.toDataURL('image/jpeg', 0.95);
-        let imgWidth = pageWidth;
-        let imgHeight = (sheetCanvas.height * imgWidth) / sheetCanvas.width;
-
-        if (imgHeight > pageHeight) {
-            imgHeight = pageHeight;
-            imgWidth = (sheetCanvas.width * imgHeight) / sheetCanvas.height;
-        }
-
-        const xOffset = (pageWidth - imgWidth) / 2;
-        pdf.addImage(imgData, 'JPEG', xOffset, 0, imgWidth, imgHeight);
-
-        const numInf = (esAuto ? document.getElementById('n_infraccion_auto') : document.getElementById('n_infraccion')).value.trim();
-        const prefijo = esAuto ? 'Croquis_Auto' : 'Croquis_Ruidos';
-        const fileName = numInf ? `${prefijo}_${numInf}.pdf` : `${prefijo}.pdf`;
-        const pdfBlob = pdf.output('blob');
-        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-
-        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-            await navigator.share({
-                files: [pdfFile],
-                title: fileName
-            });
-            status.textContent = 'PDF generado y listo para enviar.';
-        } else {
-            pdf.save(fileName);
-            status.textContent = `PDF descargado como ${fileName}.`;
-        }
-    } catch (err) {
-        if (err && err.name === 'AbortError') {
-            status.textContent = 'Envío cancelado.';
-        } else {
-            status.textContent = 'No se pudo generar el PDF automático. Revisa tu conexión e inténtalo de nuevo.';
-        }
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Generar PDF y Enviar por WhatsApp';
-    }
-}
-
-function limpiarFormulario() {
-    document.getElementById('cometida').value = '';
-    document.getElementById('infractor').value = '';
-    document.getElementById('run_infractor').value = '';
-    document.getElementById('n_infraccion').value = '';
-    document.getElementById('patente').value = '';
-    document.getElementById('marca').value = '';
-    document.getElementById('color').value = '';
-    document.getElementById('cometida_auto').value = '';
-    document.getElementById('n_infraccion_auto').value = '';
-    document.getElementById('reclamante').value = '';
-    document.getElementById('run_reclamante').value = '';
-    document.getElementById('domicilio_reclamante').value = '';
-    document.getElementById('telefono').value = '';
-    document.getElementById('inspector').value = '';
-    document.getElementById('observacion').value = '';
-    document.getElementById('map-status').textContent = '';
-
-    if (markerEmisora) { map.removeLayer(markerEmisora); markerEmisora = null; }
-    if (markerReceptora) { map.removeLayer(markerReceptora); markerReceptora = null; }
-}
-</script>
-
-</body>
-</html>
+        document.getElementById('pdf-top-normal').style.display = esAuto ? 'none'
