@@ -99,9 +99,6 @@
             font-weight: bold;
             cursor: pointer;
         }
-        .btn-gps {
-            background-color: #374151;
-        }
         .btn-capa {
             background-color: #1f2937;
             border: 1px solid #4b5563;
@@ -219,7 +216,7 @@
             position: fixed;
             left: -9999px;
             top: 0;
-            width: 794px; /* ancho aproximado carta/A4 */
+            width: 794px;
             background: #fff;
             color: #000;
             padding: 36px 42px;
@@ -280,46 +277,46 @@
     <h2>Croquis Ruidos Molestos</h2>
     <p class="subtitle">Al escribir las direcciones se ubican automáticamente en el mapa</p>
 
-    <div class="section-title">Datos de la Infracción</div>
+    <div class="section-title">Datos Infractor</div>
 
     <div class="field">
-        <label>Cometida en (Fuente Emisora) :</label>
-        <input type="text" id="cometida" placeholder="Ej: Alsacia 150, Dpto. 73, Las Condes">
+        <label>Dirección :</label>
+        <input type="text" id="cometida">
     </div>
     <div class="field">
         <label>Infractor :</label>
-        <input type="text" id="infractor" placeholder="Nombre completo">
+        <input type="text" id="infractor">
     </div>
     <div class="field">
-        <label>RUN / Documento Infractor :</label>
-        <input type="text" id="run_infractor" placeholder="Ej: 12.345.678-9 o pasaporte">
+        <label>RUN :</label>
+        <input type="text" id="run_infractor">
     </div>
     <div class="field">
         <label>N° Infracción :</label>
-        <input type="tel" inputmode="numeric" id="n_infraccion" placeholder="Ej: 36503174">
+        <input type="tel" inputmode="numeric" id="n_infraccion">
     </div>
 
-    <div class="section-title">Datos del Reclamante e Inspector</div>
+    <div class="section-title">Datos del Reclamante</div>
 
     <div class="field">
         <label>Reclamante :</label>
-        <input type="text" id="reclamante" placeholder="Nombre completo">
+        <input type="text" id="reclamante">
     </div>
     <div class="field">
         <label>RUN Reclamante :</label>
-        <input type="text" id="run_reclamante" placeholder="Ej: 11.844.217-2">
+        <input type="text" id="run_reclamante">
     </div>
     <div class="field">
         <label>Domicilio Reclamante (Fuente Receptora) :</label>
-        <input type="text" id="domicilio_reclamante" placeholder="Ej: Nuestra Señora de los Ángeles 159, Las Condes">
+        <input type="text" id="domicilio_reclamante">
     </div>
     <div class="field">
         <label>Teléfono :</label>
-        <input type="tel" inputmode="numeric" id="telefono" placeholder="Ej: 998219570">
+        <input type="tel" inputmode="numeric" id="telefono">
     </div>
     <div class="field">
         <label>Inspector :</label>
-        <input type="text" id="inspector" list="lista-inspectores" placeholder="Escribe para buscar o seleccionar...">
+        <input type="text" id="inspector" list="lista-inspectores">
         <datalist id="lista-inspectores">
             <option value="Carlos Sepulveda Moreno">
             <option value="Ariel Morales Navarrete">
@@ -343,12 +340,11 @@
     </div>
     <div class="field">
         <label>Observación (opcional) :</label>
-        <textarea id="observacion" rows="2" placeholder="Ej: Cédula Española / otras observaciones"></textarea>
+        <textarea id="observacion" rows="2"></textarea>
     </div>
 
     <div class="section-title">Croquis Interactivo</div>
     <button type="button" class="btn-tool-full" onclick="buscarAmbasDirecciones()">Actualizar direcciones en el mapa</button>
-    <button type="button" class="btn-tool-full btn-gps" onclick="irAMiUbicacion()">Centrar en mi ubicación GPS</button>
     <button type="button" class="btn-tool-full btn-capa" id="btn-cambiar-capa" onclick="cambiarCapaMapa()">Ver mapa con números de casas</button>
 
     <div class="map-controls">
@@ -370,7 +366,7 @@
     <div class="pdf-title">CROQUIS RUIDOS MOLESTOS</div>
     <table class="pdf-table">
         <tr>
-            <td class="pdf-label">COMETIDA EN</td>
+            <td class="pdf-label">DIRECCIÓN</td>
             <td class="pdf-colon">:</td>
             <td id="out_cometida"></td>
         </tr>
@@ -597,25 +593,6 @@ async function buscarAmbasDirecciones() {
     encuadrarPinesSiExisten();
 }
 
-function irAMiUbicacion() {
-    const status = document.getElementById('map-status');
-    if (!navigator.geolocation) {
-        status.textContent = 'Tu navegador no permite usar el GPS.';
-        return;
-    }
-    status.textContent = 'Obteniendo ubicación GPS...';
-    navigator.geolocation.getCurrentPosition(
-        function(pos) {
-            map.setView([pos.coords.latitude, pos.coords.longitude], 17);
-            status.textContent = 'Mapa centrado en tu ubicación. Toca para poner los pines.';
-        },
-        function() {
-            status.textContent = 'No se pudo obtener el GPS. Revisa los permisos de ubicación.';
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-    );
-}
-
 async function generarYEnviarPDF() {
     const btn = document.getElementById('btn-generar-pdf');
     const status = document.getElementById('map-status');
@@ -623,7 +600,6 @@ async function generarYEnviarPDF() {
     btn.textContent = 'Generando PDF...';
 
     try {
-        // Llenar datos en la plantilla oculta del PDF
         document.getElementById('out_cometida').textContent = document.getElementById('cometida').value.trim();
         document.getElementById('out_infractor').textContent = document.getElementById('infractor').value.trim();
         document.getElementById('out_run_infractor').textContent = document.getElementById('run_infractor').value.trim();
@@ -647,7 +623,6 @@ async function generarYEnviarPDF() {
         encuadrarPinesSiExisten();
         await new Promise(r => setTimeout(r, 400));
 
-        // Capturar el mapa (ocultando temporalmente botones +/-)
         const mapaEl = document.getElementById('mapa');
         const zoomCtrl = mapaEl.querySelector('.leaflet-control-zoom');
         if (zoomCtrl) zoomCtrl.style.display = 'none';
@@ -664,7 +639,6 @@ async function generarYEnviarPDF() {
         document.getElementById('pdf-map-img').src = mapCanvas.toDataURL('image/jpeg', 0.95);
         await new Promise(r => setTimeout(r, 150));
 
-        // Capturar la hoja completa del croquis y convertirla a PDF
         const sheetEl = document.getElementById('pdf-sheet');
         const sheetCanvas = await html2canvas(sheetEl, {
             scale: 2,
@@ -698,7 +672,6 @@ async function generarYEnviarPDF() {
         const pdfBlob = pdf.output('blob');
         const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
-        // Compartir directo por WhatsApp si el navegador soporta compartir archivos
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
             await navigator.share({
                 files: [pdfFile],
@@ -706,7 +679,6 @@ async function generarYEnviarPDF() {
             });
             status.textContent = 'PDF generado y listo para enviar.';
         } else {
-            // Respaldo: descarga automática del PDF
             pdf.save(fileName);
             status.textContent = `PDF descargado como ${fileName}.`;
         }
