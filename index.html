@@ -233,9 +233,9 @@
         .pdf-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 8px;
+            margin: 0;
             font-size: 16px;
-            line-height: 1.45;
+            line-height: 1.5;
             color: #000;
         }
         .pdf-table td {
@@ -253,21 +253,13 @@
             font-weight: bold;
         }
         #pdf-map-img {
-            width: 100%;
+            width: 72%;
+            max-width: 490px;
+            height: auto;
             display: block;
             border: 1px solid #cbd5e1;
             border-radius: 4px;
-            margin: 16px 0 20px 0;
-        }
-        .pdf-lista {
-            font-size: 16px;
-            line-height: 1.7;
-            margin: 8px 0 0 20px;
-            padding: 0;
-            color: #000;
-        }
-        .pdf-lista li {
-            margin-bottom: 5px;
+            margin: 18px auto 22px auto;
         }
     </style>
 </head>
@@ -303,11 +295,11 @@
         <input type="text" id="reclamante">
     </div>
     <div class="field">
-        <label>RUN Reclamante :</label>
+        <label>RUN :</label>
         <input type="text" id="run_reclamante">
     </div>
     <div class="field">
-        <label>Domicilio Reclamante (Fuente Receptora) :</label>
+        <label>Dirección :</label>
         <input type="text" id="domicilio_reclamante">
     </div>
     <div class="field">
@@ -380,21 +372,47 @@
             <td class="pdf-colon">:</td>
             <td id="out_run_infractor"></td>
         </tr>
+        <tr>
+            <td class="pdf-label">N° INFRACCIÓN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_n_infraccion"></td>
+        </tr>
     </table>
-    <div style="font-size: 16px; margin-top: 6px;">
-        <strong>N° INFRACCIÓN:</strong> <span id="out_n_infraccion"></span>
-    </div>
 
     <img id="pdf-map-img" alt="Mapa croquis">
 
-    <ul class="pdf-lista">
-        <li><strong>RECLAMANTE:</strong> <span id="out_reclamante"></span></li>
-        <li><strong>RUN:</strong> <span id="out_run_reclamante"></span></li>
-        <li><strong>DOMICILIO:</strong> <span id="out_domicilio_reclamante"></span></li>
-        <li><strong>TELÉFONO:</strong> <span id="out_telefono"></span></li>
-        <li><strong>INSPECTOR:</strong> <span id="out_inspector"></span></li>
-        <li id="out_obs_item" style="display:none;"><strong>OBSERVACIÓN:</strong> <span id="out_observacion"></span></li>
-    </ul>
+    <table class="pdf-table">
+        <tr>
+            <td class="pdf-label">RECLAMANTE</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_reclamante"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">RUN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_run_reclamante"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">DIRECCIÓN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_domicilio_reclamante"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">TELÉFONO</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_telefono"></td>
+        </tr>
+        <tr>
+            <td class="pdf-label">INSPECTOR</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_inspector"></td>
+        </tr>
+        <tr id="out_obs_row" style="display:none;">
+            <td class="pdf-label">OBSERVACIÓN</td>
+            <td class="pdf-colon">:</td>
+            <td id="out_observacion"></td>
+        </tr>
+    </table>
 </div>
 
 <script>
@@ -611,12 +629,12 @@ async function generarYEnviarPDF() {
         document.getElementById('out_inspector').textContent = document.getElementById('inspector').value.trim();
 
         const obs = document.getElementById('observacion').value.trim();
-        const obsItem = document.getElementById('out_obs_item');
+        const obsRow = document.getElementById('out_obs_row');
         if (obs) {
             document.getElementById('out_observacion').textContent = obs;
-            obsItem.style.display = 'list-item';
+            obsRow.style.display = 'table-row';
         } else {
-            obsItem.style.display = 'none';
+            obsRow.style.display = 'none';
         }
 
         actualizarEtiquetasPines();
