@@ -160,11 +160,6 @@
             font-weight: bold;
             cursor: pointer;
         }
-        .btn-capa {
-            background-color: #1f2937;
-            border: 1px solid #4b5563;
-            font-size: 13px;
-        }
         .map-hint {
             font-size: 12px;
             color: #bbb;
@@ -462,7 +457,6 @@
 
     <div class="section-title">Croquis Interactivo</div>
     <button type="button" class="btn-tool-full" onclick="buscarAmbasDirecciones()">Actualizar direcciones en el mapa</button>
-    <button type="button" class="btn-tool-full btn-capa" id="btn-cambiar-capa" onclick="cambiarCapaMapa()">Ver mapa con números de casas</button>
 
     <div class="map-controls">
         <button type="button" id="btn-mode-emisora" class="btn-tool active-emisora" onclick="seleccionarModo('emisora')">Mover Emisora (E)</button>
@@ -658,7 +652,6 @@ let markerEmisora = null;
 let markerReceptora = null;
 let timerEmisora = null;
 let timerReceptora = null;
-let usandoMapaLimpio = true;
 
 const svgAuto = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="#ffffff" aria-hidden="true">
     <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.04 3H5.81l1.04-3zM19 17H5v-4.66l.12-.34h13.77l.11.34V17z"/>
@@ -666,24 +659,14 @@ const svgAuto = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" wid
     <circle cx="16.5" cy="14.5" r="1.5"/>
 </svg>`;
 
-// Mapa centrado por defecto en Las Condes, Santiago
+// Mapa centrado por defecto en Las Condes, Santiago (OpenStreetMap con números de casas)
 const map = L.map('mapa').setView([-33.4172, -70.5920], 16);
 
-// Mapa limpio sin números en cada casa (Esri World Street Map)
-const capaLimpia = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19,
-    crossOrigin: 'anonymous',
-    attribution: 'Tiles &copy; Esri'
-});
-
-// Mapa clásico OpenStreetMap (con números de casas)
-const capaOSM = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     crossOrigin: 'anonymous',
     attribution: '&copy; OpenStreetMap'
-});
-
-capaLimpia.addTo(map);
+}).addTo(map);
 
 function getIdDireccionEmisora() {
     return vistaActual === 'auto' ? 'cometida_auto' : 'cometida';
@@ -705,21 +688,6 @@ function cambiarVista(vista) {
     actualizarEtiquetasPines();
     setTimeout(() => map.invalidateSize(), 100);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function cambiarCapaMapa() {
-    const btn = document.getElementById('btn-cambiar-capa');
-    if (usandoMapaLimpio) {
-        map.removeLayer(capaLimpia);
-        capaOSM.addTo(map);
-        btn.textContent = 'Volver a mapa limpio (sin números)';
-        usandoMapaLimpio = false;
-    } else {
-        map.removeLayer(capaOSM);
-        capaLimpia.addTo(map);
-        btn.textContent = 'Ver mapa con números de casas';
-        usandoMapaLimpio = true;
-    }
 }
 
 function escaparHTML(texto) {
