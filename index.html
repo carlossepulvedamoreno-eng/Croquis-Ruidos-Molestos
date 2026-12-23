@@ -155,10 +155,11 @@
         }
         #mapa {
             width: 100%;
-            height: 330px;
+            height: 350px;
             border-radius: 8px;
             border: 1px solid #555;
             background-color: #e5e7eb;
+            overflow: hidden;
             z-index: 1;
         }
         .btn-pdf {
@@ -222,8 +223,10 @@
         .pin-emisora { background-color: #5b2d90; }
         .pin-receptora { background-color: #1d4ed8; }
         .pin-label {
+            --dx: 0px;
+            --dy: 0px;
             position: absolute;
-            background: rgba(255,255,255,0.96);
+            background: rgba(255,255,255,0.97);
             color: #111;
             padding: 4px 7px;
             border-radius: 4px;
@@ -233,33 +236,36 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.22);
             width: max-content;
             min-width: 105px;
-            max-width: 145px;
+            max-width: 155px;
             white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
             word-wrap: break-word;
-            text-align: left;
+            overflow-wrap: break-word;
             z-index: 1;
         }
         .custom-pin.label-right .pin-label {
             left: 32px;
             top: 50%;
-            transform: translateY(-50%);
+            transform: translate(var(--dx), calc(-50% + var(--dy)));
+            text-align: left;
         }
         .custom-pin.label-left .pin-label {
             right: 32px;
             top: 50%;
-            transform: translateY(-50%);
+            transform: translate(var(--dx), calc(-50% + var(--dy)));
             text-align: right;
         }
         .custom-pin.label-top .pin-label {
             bottom: 32px;
             left: 50%;
-            transform: translateX(-50%);
+            transform: translate(calc(-50% + var(--dx)), var(--dy));
             text-align: center;
         }
         .custom-pin.label-bottom .pin-label {
             top: 32px;
             left: 50%;
-            transform: translateX(-50%);
+            transform: translate(calc(-50% + var(--dx)), var(--dy));
             text-align: center;
         }
         .pin-label strong {
@@ -316,8 +322,8 @@
             font-weight: bold;
         }
         #pdf-map-img {
-            width: 72%;
-            max-width: 490px;
+            width: 82%;
+            max-width: 560px;
             height: auto;
             display: block;
             border: 1px solid #cbd5e1;
@@ -618,6 +624,7 @@ let markerEmisora = null;
 let markerReceptora = null;
 let timerEmisora = null;
 let timerReceptora = null;
+let ajustandoMapa = false;
 
 const svgAuto = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" fill="#ffffff" aria-hidden="true">
     <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.04 3H5.81l1.04-3zM19 17H5v-4.66l.12-.34h13.77l.11.34V17z"/>
@@ -672,14 +679,15 @@ function calcularLadosEtiquetas() {
     const dx = pE.x - pR.x;
     const dy = pE.y - pR.y;
 
-    if (Math.abs(dx) >= Math.abs(dy)) {
-        return dx <= 0
-            ? { emisora: 'label-left', receptora: 'label-right' }
-            : { emisora: 'label-right', receptora: 'label-left' };
+    if (Math.abs(dx) < 95) {
+        return dy <= 0
+            ? { emisora: 'label-top', receptora: 'label-bottom' }
+            : { emisora: 'label-bottom', receptora: 'label-top' };
     }
-    return dy <= 0
-        ? { emisora: 'label-top', receptora: 'label-bottom' }
-        : { emisora: 'label-bottom', receptora: 'label-top' };
+
+    return dx <= 0
+        ? { emisora: 'label-left', receptora: 'label-right' }
+        : { emisora: 'label-right', receptora: 'label-left' };
 }
 
 function crearIcono(tipo, ladoClase) {
@@ -708,10 +716,107 @@ function crearIcono(tipo, ladoClase) {
     });
 }
 
+function ajustarEtiquetasDentroDelMapa() {
+    if (ajustandoMapa) return;
+    const mapaEl = document.getElementById('mapa');
+    if (!mapaEl) return;
+
+    const rMapa = mapaEl.getBoundingClientRect();
+    const margen = 8;
+    const candidatos = ['label-right', 'label-left', 'label-top', 'label-bottom'];
+    const rectsUsados = [];
+    let panDx = 0;
+    let panDy = 0;
+
+    const pines = [markerEmisora, markerReceptora].filter(Boolean);
+
+    pines.forEach(marker => {
+        const el = marker.getElement();
+        if (!el) return;
+        const pin = el.querySelector('.custom-pin');
+        const label = el.querySelector('.pin-label');
+        if (!pin || !label) return;
+
+        label.style.setProperty('--dx', '0px');
+        label.style.setProperty('--dy', '0px');
+
+        const actual = candidatos.find(c => pin.classList.contains(c)) || 'label-right';
+        const orden = [actual, ...candidatos.filter(c => c !== actual)];
+
+        let mejorClase = actual;
+        let mejorDx = 0;
+        let mejorDy = 0;
+        let mejorCosto = Infinity;
+
+        for (const clase of orden) {
+            pin.classList.remove(...candidatos);
+            pin.classList.add(clase);
+            const r = label.getBoundingClientRect();
+
+            let dx = 0;
+            let dy = 0;
+            if (r.left < rMapa.left + margen) dx += (rMapa.left + margen) - r.left;
+            if (r.right > rMapa.right - margen) dx -= r.right - (rMapa.right - margen);
+            if (r.top < rMapa.top + margen) dy += (rMapa.top + margen) - r.top;
+            if (r.bottom > rMapa.bottom - margen) dy -= r.bottom - (rMapa.bottom - margen);
+
+            const rAjustado = {
+                left: r.left + dx,
+                right: r.right + dx,
+                top: r.top + dy,
+                bottom: r.bottom + dy
+            };
+
+            let solape = 0;
+            for (const prev of rectsUsados) {
+                const ox = Math.max(0, Math.min(rAjustado.right, prev.right) - Math.max(rAjustado.left, prev.left));
+                const oy = Math.max(0, Math.min(rAjustado.bottom, prev.bottom) - Math.max(rAjustado.top, prev.top));
+                solape += ox * oy;
+            }
+
+            const costo = (Math.abs(dx) + Math.abs(dy)) * 10 + solape + (clase === actual ? 0 : 12);
+            if (costo < mejorCosto) {
+                mejorCosto = costo;
+                mejorClase = clase;
+                mejorDx = dx;
+                mejorDy = dy;
+            }
+        }
+
+        pin.classList.remove(...candidatos);
+        pin.classList.add(mejorClase);
+        label.style.setProperty('--dx', `${Math.round(mejorDx)}px`);
+        label.style.setProperty('--dy', `${Math.round(mejorDy)}px`);
+
+        const rFinal = label.getBoundingClientRect();
+        rectsUsados.push(rFinal);
+
+        if (rFinal.left < rMapa.left + margen) {
+            panDx = Math.min(panDx, rFinal.left - (rMapa.left + margen));
+        }
+        if (rFinal.right > rMapa.right - margen) {
+            panDx = Math.max(panDx, rFinal.right - (rMapa.right - margen));
+        }
+        if (rFinal.top < rMapa.top + margen) {
+            panDy = Math.min(panDy, rFinal.top - (rMapa.top + margen));
+        }
+        if (rFinal.bottom > rMapa.bottom - margen) {
+            panDy = Math.max(panDy, rFinal.bottom - (rMapa.bottom - margen));
+        }
+    });
+
+    if (Math.abs(panDx) > 3 || Math.abs(panDy) > 3) {
+        ajustandoMapa = true;
+        map.panBy([panDx, panDy], { animate: false });
+        ajustandoMapa = false;
+    }
+}
+
 function actualizarEtiquetasPines() {
     const lados = calcularLadosEtiquetas();
     if (markerEmisora) markerEmisora.setIcon(crearIcono('emisora', lados.emisora));
     if (markerReceptora) markerReceptora.setIcon(crearIcono('receptora', lados.receptora));
+    requestAnimationFrame(ajustarEtiquetasDentroDelMapa);
 }
 
 function ponerPin(tipo, lat, lng) {
@@ -748,7 +853,8 @@ map.on('click', function(e) {
             : 'Pin de Receptora ajustado. El siguiente toque moverá Emisora.';
 });
 
-map.on('zoomend', actualizarEtiquetasPines);
+map.on('zoomend', () => requestAnimationFrame(ajustarEtiquetasDentroDelMapa));
+map.on('moveend', () => requestAnimationFrame(ajustarEtiquetasDentroDelMapa));
 
 async function geocodificar(direccion) {
     if (!direccion || direccion.length < 5) return null;
@@ -771,7 +877,7 @@ function encuadrarPinesSiExisten() {
     if (markerEmisora) puntos.push(markerEmisora.getLatLng());
     if (markerReceptora) puntos.push(markerReceptora.getLatLng());
     if (puntos.length === 2) {
-        map.fitBounds(puntos, { paddingTopLeft: [95, 85], paddingBottomRight: [95, 85], maxZoom: 18 });
+        map.fitBounds(puntos, { paddingTopLeft: [110, 85], paddingBottomRight: [110, 85], maxZoom: 18 });
     } else if (puntos.length === 1) {
         map.setView(puntos[0], 17);
     }
@@ -882,7 +988,9 @@ async function generarYEnviarPDF() {
         }
 
         encuadrarPinesSiExisten();
-        await new Promise(r => setTimeout(r, 400));
+        await new Promise(r => setTimeout(r, 450));
+        ajustarEtiquetasDentroDelMapa();
+        await new Promise(r => setTimeout(r, 150));
 
         const mapaEl = document.getElementById('mapa');
         const zoomCtrl = mapaEl.querySelector('.leaflet-control-zoom');
