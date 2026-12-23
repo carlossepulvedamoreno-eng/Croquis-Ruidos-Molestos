@@ -5,11 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Croquis Ruidos Molestos</title>
     <meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ruidos molestos">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="Screenshot_20261222_173939_Google.jpg">
-
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ruidos molestos">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="Screenshot_20261222_173939_Google.jpg">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -98,7 +97,6 @@
             box-sizing: border-box;
             font-family: Arial, sans-serif;
         }
-        /* Lista desplegable personalizada para Marca */
         .autocomplete-list {
             display: none;
             position: absolute;
@@ -129,30 +127,6 @@
             background-color: #25D366;
             color: #000;
             font-weight: bold;
-        }
-        .map-controls {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-        .btn-tool {
-            padding: 9px 8px;
-            border-radius: 6px;
-            border: 1px solid #555;
-            background-color: #1a1a1a;
-            color: #fff;
-            font-size: 13px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .btn-tool.active-emisora {
-            background-color: #5b2d90;
-            border-color: #a77be8;
-        }
-        .btn-tool.active-receptora {
-            background-color: #1d4ed8;
-            border-color: #60a5fa;
         }
         .btn-tool-full {
             width: 100%;
@@ -222,7 +196,6 @@
             line-height: 1.4;
         }
 
-        /* Estilos de marcadores con etiqueta inteligente anticolisión */
         .custom-pin {
             position: relative;
             width: 26px;
@@ -302,7 +275,6 @@
             color: #111;
         }
 
-        /* Contenedor oculto para armar el PDF */
         #pdf-sheet {
             position: fixed;
             left: -9999px;
@@ -357,7 +329,6 @@
 <body>
 
 <div class="form-container">
-    <!-- Botón de navegación superior -->
     <div class="top-nav">
         <button type="button" id="btn-ir-auto" class="btn-nav btn-nav-auto" onclick="cambiarVista('auto')">Automóvil</button>
         <button type="button" id="btn-volver" class="btn-nav btn-nav-back" style="display:none;" onclick="cambiarVista('normal')">← Atrás</button>
@@ -366,7 +337,6 @@
     <h2 id="titulo-pagina">Croquis Ruidos Molestos</h2>
     <p class="subtitle">Al escribir las direcciones se ubican automáticamente en el mapa</p>
 
-    <!-- Sección exclusiva: Datos Infractor (modo normal) -->
     <div id="bloque-normal">
         <div class="section-title">Datos Infractor</div>
         <div class="field">
@@ -387,7 +357,6 @@
         </div>
     </div>
 
-    <!-- Sección exclusiva: Datos Automóvil (modo automóvil) -->
     <div id="bloque-auto" style="display:none;">
         <div class="section-title">Datos Automóvil</div>
         <div class="field">
@@ -413,7 +382,6 @@
         </div>
     </div>
 
-    <!-- Sección compartida: Datos del Reclamante -->
     <div class="section-title">Datos del Reclamante</div>
 
     <div class="field">
@@ -464,10 +432,6 @@
     <div class="section-title">Croquis Interactivo</div>
     <button type="button" class="btn-tool-full" onclick="buscarAmbasDirecciones()">Actualizar direcciones en el mapa</button>
 
-    <div class="map-controls">
-        <button type="button" id="btn-mode-emisora" class="btn-tool active-emisora" onclick="seleccionarModo('emisora')">Mover Emisora (E)</button>
-        <button type="button" id="btn-mode-receptora" class="btn-tool" onclick="seleccionarModo('receptora')">Mover Receptora (R)</button>
-    </div>
     <div class="map-hint">Si deseas ajustar manualmente, arrastra el pin o toca el mapa.</div>
     <div id="map-status"></div>
 
@@ -478,11 +442,9 @@
     <p class="tip">Se genera un archivo PDF real listo para compartir directamente en WhatsApp o guardar en tu teléfono.</p>
 </div>
 
-<!-- Plantilla oculta para construir el PDF -->
 <div id="pdf-sheet">
     <div class="pdf-title" id="pdf-title-text">CROQUIS RUIDOS MOLESTOS</div>
 
-    <!-- Tabla superior: modo normal -->
     <table class="pdf-table" id="pdf-top-normal">
         <tr>
             <td class="pdf-label">DIRECCIÓN</td>
@@ -506,7 +468,6 @@
         </tr>
     </table>
 
-    <!-- Tabla superior: modo automóvil -->
     <table class="pdf-table" id="pdf-top-auto" style="display:none;">
         <tr>
             <td class="pdf-label">PATENTE</td>
@@ -572,7 +533,6 @@
 </div>
 
 <script>
-// Lista completa de marcas de autos, SUV, camionetas, furgones, camiones y buses en Chile (incluyendo chinas)
 const marcasVehiculos = [
     "Agrale", "Alfa Romeo", "Aston Martin", "Audi", "AVATR",
     "BAIC", "Bentley", "Bestune", "BMW", "Brilliance", "Busscar", "BYD",
@@ -652,7 +612,7 @@ document.addEventListener('click', function(e) {
     }
 });
 
-let vistaActual = 'normal'; // 'normal' o 'auto'
+let vistaActual = 'normal';
 let modoActual = 'emisora';
 let markerEmisora = null;
 let markerReceptora = null;
@@ -665,7 +625,6 @@ const svgAuto = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" wid
     <circle cx="16.5" cy="14.5" r="1.5"/>
 </svg>`;
 
-// Mapa centrado por defecto en Las Condes, Santiago (OpenStreetMap con números de casas)
 const map = L.map('mapa').setView([-33.4172, -70.5920], 16);
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -687,7 +646,6 @@ function cambiarVista(vista) {
     document.getElementById('btn-ir-auto').style.display = esAuto ? 'none' : 'flex';
     document.getElementById('btn-volver').style.display = esAuto ? 'flex' : 'none';
     document.getElementById('titulo-pagina').textContent = esAuto ? 'Croquis Ruidos Molestos - Automóvil' : 'Croquis Ruidos Molestos';
-    document.getElementById('btn-mode-emisora').textContent = esAuto ? 'Mover Automóvil' : 'Mover Emisora (E)';
     document.getElementById('map-status').textContent = '';
     boxMarcas.style.display = 'none';
 
@@ -704,7 +662,6 @@ function escaparHTML(texto) {
         .replace(/"/g, '&quot;');
 }
 
-// Calcula hacia qué lado debe salir cada etiqueta para nunca taparse
 function calcularLadosEtiquetas() {
     if (!markerEmisora || !markerReceptora) {
         return { emisora: 'label-left', receptora: 'label-right' };
@@ -716,18 +673,13 @@ function calcularLadosEtiquetas() {
     const dy = pE.y - pR.y;
 
     if (Math.abs(dx) >= Math.abs(dy)) {
-        if (dx <= 0) {
-            return { emisora: 'label-left', receptora: 'label-right' };
-        } else {
-            return { emisora: 'label-right', receptora: 'label-left' };
-        }
-    } else {
-        if (dy <= 0) {
-            return { emisora: 'label-top', receptora: 'label-bottom' };
-        } else {
-            return { emisora: 'label-bottom', receptora: 'label-top' };
-        }
+        return dx <= 0
+            ? { emisora: 'label-left', receptora: 'label-right' }
+            : { emisora: 'label-right', receptora: 'label-left' };
     }
+    return dy <= 0
+        ? { emisora: 'label-top', receptora: 'label-bottom' }
+        : { emisora: 'label-bottom', receptora: 'label-top' };
 }
 
 function crearIcono(tipo, ladoClase) {
@@ -787,20 +739,13 @@ function ponerPin(tipo, lat, lng) {
     actualizarEtiquetasPines();
 }
 
-function seleccionarModo(modo) {
-    modoActual = modo;
-    document.getElementById('btn-mode-emisora').className = 'btn-tool' + (modo === 'emisora' ? ' active-emisora' : '');
-    document.getElementById('btn-mode-receptora').className = 'btn-tool' + (modo === 'receptora' ? ' active-receptora' : '');
-}
-
 map.on('click', function(e) {
     ponerPin(modoActual, e.latlng.lat, e.latlng.lng);
-    if (modoActual === 'emisora') {
-        document.getElementById('map-status').textContent =
-            vistaActual === 'auto' ? 'Pin de Automóvil ajustado.' : 'Pin de Fuente Emisora (E) ajustado.';
-    } else {
-        document.getElementById('map-status').textContent = 'Pin de Fuente Receptora (R) ajustado.';
-    }
+    modoActual = modoActual === 'emisora' ? 'receptora' : 'emisora';
+    document.getElementById('map-status').textContent =
+        modoActual === 'receptora'
+            ? 'Pin de Emisora ajustado. El siguiente toque moverá Receptora.'
+            : 'Pin de Receptora ajustado. El siguiente toque moverá Emisora.';
 });
 
 map.on('zoomend', actualizarEtiquetasPines);
@@ -1029,6 +974,7 @@ function limpiarFormulario() {
     document.getElementById('observacion').value = '';
     document.getElementById('map-status').textContent = '';
     boxMarcas.style.display = 'none';
+    modoActual = 'emisora';
 
     if (markerEmisora) { map.removeLayer(markerEmisora); markerEmisora = null; }
     if (markerReceptora) { map.removeLayer(markerReceptora); markerReceptora = null; }
