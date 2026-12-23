@@ -1,0 +1,17 @@
+{
+  "name": "Ruidos molestos",
+  "short_name": "Ruidos molestos",
+  "start_url": "/Croquis-Ruidos-Molestos/",
+  "scope": "/Croquis-Ruidos-Molestos/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "Screenshot_20261222_173939_Google.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
