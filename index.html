@@ -97,6 +97,69 @@
             box-sizing: border-box;
             font-family: Arial, sans-serif;
         }
+        .field input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background-color: #111;
+            color: #ddd;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+        .media-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-media-sec {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background-color: #1e293b;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-media-wa {
+            flex: 1.3;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            background-color: #15803d;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .media-info {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-top: 5px;
+            min-height: 16px;
+        }
+        .foto-preview {
+            display: none;
+            width: 100%;
+            max-height: 190px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #444;
+            margin-top: 8px;
+        }
+        .btn-inspector-mini {
+            margin-top: 6px;
+            background-color: #222;
+            color: #cbd5e1;
+            border: 1px solid #555;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            display: none;
+        }
         .autocomplete-list {
             display: none;
             position: absolute;
@@ -429,10 +492,36 @@
             <option value="Boris Vergara Parra">
             <option value="Cristofer Villavicencio Orellana">
         </datalist>
+        <button type="button" id="btn-cambiar-inspector" class="btn-inspector-mini" onclick="cambiarInspectorEsteEquipo()">
+            Cambiar inspector de este teléfono
+        </button>
     </div>
     <div class="field">
         <label>Observación (opcional) :</label>
         <textarea id="observacion" rows="2"></textarea>
+    </div>
+
+    <div class="section-title">Respaldos Multimedia (envío separado)</div>
+
+    <div class="field">
+        <label>Foto de respaldo (cámara o galería) :</label>
+        <input type="file" id="foto_respaldo" accept="image/*" onchange="onSeleccionFoto()">
+        <input type="file" id="camara_foto" accept="image/*" capture="environment" style="display:none;" onchange="onSeleccionCamara()">
+        <div class="media-row">
+            <button type="button" class="btn-media-sec" onclick="document.getElementById('camara_foto').click()">Sacar foto</button>
+            <button type="button" class="btn-media-wa" onclick="compartirArchivoSeparado('foto_respaldo', 'Foto')">Enviar foto por WhatsApp</button>
+        </div>
+        <div id="info-foto" class="media-info"></div>
+        <img id="preview-foto" class="foto-preview" alt="Vista previa de foto">
+    </div>
+
+    <div class="field">
+        <label>Video de respaldo (galería) :</label>
+        <input type="file" id="video_respaldo" accept="video/*" onchange="onSeleccionVideo()">
+        <div class="media-row">
+            <button type="button" class="btn-media-wa" onclick="compartirArchivoSeparado('video_respaldo', 'Video')">Enviar video por WhatsApp</button>
+        </div>
+        <div id="info-video" class="media-info"></div>
     </div>
 
     <div class="section-title">Croquis Interactivo</div>
@@ -445,7 +534,7 @@
 
     <button type="button" class="btn-pdf" id="btn-generar-pdf" onclick="generarYEnviarPDF()">Generar PDF y Enviar por WhatsApp</button>
     <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar campos y mapa</button>
-    <p class="tip">Se genera un archivo PDF real listo para compartir directamente en WhatsApp o guardar en tu teléfono.</p>
+    <p class="tip">El PDF, la foto y el video se envían por separado a WhatsApp para evitar fallos del sistema al compartir.</p>
 </div>
 
 <div id="pdf-sheet">
@@ -539,6 +628,9 @@
 </div>
 
 <script>
+const CLAVE_INSPECTOR_EQUIPO = 'croquis_inspector_equipo_v1';
+let previewFotoUrl = null;
+
 const marcasVehiculos = [
     "Agrale", "Alfa Romeo", "Aston Martin", "Audi", "AVATR",
     "BAIC", "Bentley", "Bestune", "BMW", "Brilliance", "Busscar", "BYD",
@@ -587,7 +679,6 @@ function mostrarSugerenciasMarca() {
     }
 
     const coincidencias = marcasVehiculos.filter(m => normalizarTexto(m).startsWith(consulta));
-
     if (coincidencias.length === 0) {
         boxMarcas.style.display = 'none';
         return;
@@ -604,19 +695,149 @@ function mostrarSugerenciasMarca() {
         });
         boxMarcas.appendChild(item);
     });
-
     boxMarcas.style.display = 'block';
 }
 
 inputMarca.addEventListener('input', mostrarSugerenciasMarca);
-inputMarca.addEventListener('focus', function() {
-    if (inputMarca.value.trim()) mostrarSugerenciasMarca();
+inputMarca.addEventListener('focus', () => { if (inputMarca.value.trim()) mostrarSugerenciasMarca(); });
+document.addEventListener('click', (e) => {
+    if (e.target !== inputMarca && !boxMarcas.contains(e.target)) boxMarcas.style.display = 'none';
 });
-document.addEventListener('click', function(e) {
-    if (e.target !== inputMarca && !boxMarcas.contains(e.target)) {
-        boxMarcas.style.display = 'none';
+
+function normalizarNombreInspector(nombre) {
+    return (nombre || '').trim().replace(/\s+/g, ' ');
+}
+
+function obtenerListaInspectores() {
+    return Array.from(document.querySelectorAll('#lista-inspectores option'))
+        .map(opt => normalizarNombreInspector(opt.value))
+        .filter(Boolean);
+}
+
+function aplicarEstadoBloqueoInspector(guardado) {
+    const input = document.getElementById('inspector');
+    const btn = document.getElementById('btn-cambiar-inspector');
+    if (!input) return;
+
+    if (guardado) {
+        input.value = guardado;
+        input.readOnly = true;
+        input.style.opacity = '0.85';
+        if (btn) btn.style.display = 'inline-block';
+    } else {
+        input.readOnly = false;
+        input.style.opacity = '1';
+        if (btn) btn.style.display = 'none';
     }
-});
+}
+
+function guardarInspectorDeEsteTelefono(nombreRaw) {
+    const limpio = normalizarNombreInspector(nombreRaw);
+    if (!limpio) return;
+    const match = obtenerListaInspectores().find(n => n.toLowerCase() === limpio.toLowerCase()) || limpio;
+    localStorage.setItem(CLAVE_INSPECTOR_EQUIPO, match);
+    aplicarEstadoBloqueoInspector(match);
+}
+
+function iniciarVinculacionInspector() {
+    const input = document.getElementById('inspector');
+    if (!input) return;
+    const guardado = normalizarNombreInspector(localStorage.getItem(CLAVE_INSPECTOR_EQUIPO) || '');
+    aplicarEstadoBloqueoInspector(guardado);
+
+    const confirmar = () => {
+        if (!input.readOnly && input.value.trim()) guardarInspectorDeEsteTelefono(input.value);
+    };
+    input.addEventListener('change', confirmar);
+    input.addEventListener('blur', confirmar);
+}
+
+function cambiarInspectorEsteEquipo() {
+    if (!confirm('¿Deseas desvincular el inspector guardado en este teléfono?')) return;
+    localStorage.removeItem(CLAVE_INSPECTOR_EQUIPO);
+    const input = document.getElementById('inspector');
+    if (input) {
+        input.value = '';
+        aplicarEstadoBloqueoInspector('');
+        input.focus();
+    }
+}
+
+function actualizarPreviewFoto(archivo) {
+    const img = document.getElementById('preview-foto');
+    const info = document.getElementById('info-foto');
+    if (previewFotoUrl) {
+        URL.revokeObjectURL(previewFotoUrl);
+        previewFotoUrl = null;
+    }
+    if (!archivo) {
+        img.style.display = 'none';
+        img.removeAttribute('src');
+        info.textContent = '';
+        return;
+    }
+    previewFotoUrl = URL.createObjectURL(archivo);
+    img.src = previewFotoUrl;
+    img.style.display = 'block';
+    const mb = (archivo.size / (1024 * 1024)).toFixed(1);
+    info.textContent = `Foto lista: ${archivo.name} (${mb} MB)`;
+}
+
+function onSeleccionFoto() {
+    const input = document.getElementById('foto_respaldo');
+    actualizarPreviewFoto(input.files && input.files[0] ? input.files[0] : null);
+}
+
+function onSeleccionCamara() {
+    const cam = document.getElementById('camara_foto');
+    const gal = document.getElementById('foto_respaldo');
+    if (cam.files && cam.files[0]) {
+        const dt = new DataTransfer();
+        dt.items.add(cam.files[0]);
+        gal.files = dt.files;
+        actualizarPreviewFoto(cam.files[0]);
+    }
+}
+
+function onSeleccionVideo() {
+    const input = document.getElementById('video_respaldo');
+    const info = document.getElementById('info-video');
+    const archivo = input.files && input.files[0];
+    if (!archivo) {
+        info.textContent = '';
+        return;
+    }
+    const mb = (archivo.size / (1024 * 1024)).toFixed(1);
+    info.textContent = archivo.size > 45 * 1024 * 1024
+        ? `Video: ${archivo.name} (${mb} MB) — pesado, puede fallar al compartir desde el navegador.`
+        : `Video listo: ${archivo.name} (${mb} MB)`;
+}
+
+async function compartirArchivoSeparado(inputId, etiqueta) {
+    const status = document.getElementById('map-status');
+    const input = document.getElementById(inputId);
+    const archivo = input && input.files && input.files[0];
+
+    if (!archivo) {
+        status.textContent = `Selecciona o toma una ${etiqueta.toLowerCase()} primero.`;
+        return;
+    }
+
+    const file = new File([archivo], archivo.name, { type: archivo.type || 'application/octet-stream' });
+
+    try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: archivo.name });
+            status.textContent = `${etiqueta} lista para enviar por WhatsApp.`;
+        } else {
+            status.textContent = `Este navegador no permite compartir ${etiqueta.toLowerCase()} directa; adjúntala manual en WhatsApp.`;
+        }
+    } catch (err) {
+        if (err && err.name !== 'AbortError') {
+            status.textContent = `No se pudo abrir WhatsApp para el ${etiqueta.toLowerCase()}.`;
+        }
+    }
+}
 
 let vistaActual = 'normal';
 let modoActual = 'emisora';
@@ -647,7 +868,6 @@ function getIdDireccionEmisora() {
 function cambiarVista(vista) {
     vistaActual = vista;
     const esAuto = vista === 'auto';
-
     document.getElementById('bloque-normal').style.display = esAuto ? 'none' : 'block';
     document.getElementById('bloque-auto').style.display = esAuto ? 'block' : 'none';
     document.getElementById('btn-ir-auto').style.display = esAuto ? 'none' : 'flex';
@@ -655,14 +875,13 @@ function cambiarVista(vista) {
     document.getElementById('titulo-pagina').textContent = esAuto ? 'Croquis Ruidos Molestos - Automóvil' : 'Croquis Ruidos Molestos';
     document.getElementById('map-status').textContent = '';
     boxMarcas.style.display = 'none';
-
     actualizarEtiquetasPines();
     setTimeout(() => map.invalidateSize(), 100);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function escaparHTML(texto) {
-    return texto
+    return String(texto || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -673,21 +892,14 @@ function calcularLadosEtiquetas() {
     if (!markerEmisora || !markerReceptora) {
         return { emisora: 'label-left', receptora: 'label-right' };
     }
-
     const pE = map.latLngToContainerPoint(markerEmisora.getLatLng());
     const pR = map.latLngToContainerPoint(markerReceptora.getLatLng());
     const dx = pE.x - pR.x;
     const dy = pE.y - pR.y;
-
     if (Math.abs(dx) < 95) {
-        return dy <= 0
-            ? { emisora: 'label-top', receptora: 'label-bottom' }
-            : { emisora: 'label-bottom', receptora: 'label-top' };
+        return dy <= 0 ? { emisora: 'label-top', receptora: 'label-bottom' } : { emisora: 'label-bottom', receptora: 'label-top' };
     }
-
-    return dx <= 0
-        ? { emisora: 'label-left', receptora: 'label-right' }
-        : { emisora: 'label-right', receptora: 'label-left' };
+    return dx <= 0 ? { emisora: 'label-left', receptora: 'label-right' } : { emisora: 'label-right', receptora: 'label-left' };
 }
 
 function crearIcono(tipo, ladoClase) {
@@ -698,9 +910,7 @@ function crearIcono(tipo, ladoClase) {
         : document.getElementById('domicilio_reclamante').value.trim();
     const direccion = escaparHTML(direccionRaw);
     const claseDot = esEmisora ? 'pin-emisora' : 'pin-receptora';
-    const contenidoPin = esEmisora
-        ? (vistaActual === 'auto' ? svgAuto : 'E')
-        : 'R';
+    const contenidoPin = esEmisora ? (vistaActual === 'auto' ? svgAuto : 'E') : 'R';
 
     return L.divIcon({
         className: '',
@@ -728,9 +938,7 @@ function ajustarEtiquetasDentroDelMapa() {
     let panDx = 0;
     let panDy = 0;
 
-    const pines = [markerEmisora, markerReceptora].filter(Boolean);
-
-    pines.forEach(marker => {
+    [markerEmisora, markerReceptora].filter(Boolean).forEach(marker => {
         const el = marker.getElement();
         if (!el) return;
         const pin = el.querySelector('.custom-pin');
@@ -760,13 +968,7 @@ function ajustarEtiquetasDentroDelMapa() {
             if (r.top < rMapa.top + margen) dy += (rMapa.top + margen) - r.top;
             if (r.bottom > rMapa.bottom - margen) dy -= r.bottom - (rMapa.bottom - margen);
 
-            const rAjustado = {
-                left: r.left + dx,
-                right: r.right + dx,
-                top: r.top + dy,
-                bottom: r.bottom + dy
-            };
-
+            const rAjustado = { left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy };
             let solape = 0;
             for (const prev of rectsUsados) {
                 const ox = Math.max(0, Math.min(rAjustado.right, prev.right) - Math.max(rAjustado.left, prev.left));
@@ -790,19 +992,10 @@ function ajustarEtiquetasDentroDelMapa() {
 
         const rFinal = label.getBoundingClientRect();
         rectsUsados.push(rFinal);
-
-        if (rFinal.left < rMapa.left + margen) {
-            panDx = Math.min(panDx, rFinal.left - (rMapa.left + margen));
-        }
-        if (rFinal.right > rMapa.right - margen) {
-            panDx = Math.max(panDx, rFinal.right - (rMapa.right - margen));
-        }
-        if (rFinal.top < rMapa.top + margen) {
-            panDy = Math.min(panDy, rFinal.top - (rMapa.top + margen));
-        }
-        if (rFinal.bottom > rMapa.bottom - margen) {
-            panDy = Math.max(panDy, rFinal.bottom - (rMapa.bottom - margen));
-        }
+        if (rFinal.left < rMapa.left + margen) panDx = Math.min(panDx, rFinal.left - (rMapa.left + margen));
+        if (rFinal.right > rMapa.right - margen) panDx = Math.max(panDx, rFinal.right - (rMapa.right - margen));
+        if (rFinal.top < rMapa.top + margen) panDy = Math.min(panDy, rFinal.top - (rMapa.top + margen));
+        if (rFinal.bottom > rMapa.bottom - margen) panDy = Math.max(panDy, rFinal.bottom - (rMapa.bottom - margen));
     });
 
     if (Math.abs(panDx) > 3 || Math.abs(panDy) > 3) {
@@ -824,20 +1017,14 @@ function ponerPin(tipo, lat, lng) {
         if (markerEmisora) {
             markerEmisora.setLatLng([lat, lng]);
         } else {
-            markerEmisora = L.marker([lat, lng], {
-                draggable: true,
-                icon: crearIcono('emisora', 'label-left')
-            }).addTo(map);
+            markerEmisora = L.marker([lat, lng], { draggable: true, icon: crearIcono('emisora', 'label-left') }).addTo(map);
             markerEmisora.on('dragend', actualizarEtiquetasPines);
         }
     } else {
         if (markerReceptora) {
             markerReceptora.setLatLng([lat, lng]);
         } else {
-            markerReceptora = L.marker([lat, lng], {
-                draggable: true,
-                icon: crearIcono('receptora', 'label-right')
-            }).addTo(map);
+            markerReceptora = L.marker([lat, lng], { draggable: true, icon: crearIcono('receptora', 'label-right') }).addTo(map);
             markerReceptora.on('dragend', actualizarEtiquetasPines);
         }
     }
@@ -866,9 +1053,7 @@ async function geocodificar(direccion) {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(consulta)}`;
     const resp = await fetch(url);
     const datos = await resp.json();
-    if (datos && datos.length > 0) {
-        return { lat: parseFloat(datos[0].lat), lng: parseFloat(datos[0].lon) };
-    }
+    if (datos && datos.length > 0) return { lat: parseFloat(datos[0].lat), lng: parseFloat(datos[0].lon) };
     return null;
 }
 
@@ -891,7 +1076,6 @@ async function ubicarAutomatico(tipo) {
         : 'Fuente Receptora (R)';
     const direccion = document.getElementById(idCampo).value.trim();
     const status = document.getElementById('map-status');
-
     actualizarEtiquetasPines();
     if (direccion.length < 6) return;
 
@@ -905,29 +1089,26 @@ async function ubicarAutomatico(tipo) {
         } else {
             status.textContent = `No se encontró "${direccion}". Ajusta el pin manualmente si es necesario.`;
         }
-    } catch (e) {
+    } catch (_) {
         status.textContent = 'Error de conexión al buscar. Puedes marcar el punto tocando el mapa.';
     }
 }
 
-document.getElementById('cometida').addEventListener('input', function() {
+document.getElementById('cometida').addEventListener('input', () => {
     actualizarEtiquetasPines();
     clearTimeout(timerEmisora);
     timerEmisora = setTimeout(() => ubicarAutomatico('emisora'), 1200);
 });
-
-document.getElementById('cometida_auto').addEventListener('input', function() {
+document.getElementById('cometida_auto').addEventListener('input', () => {
     actualizarEtiquetasPines();
     clearTimeout(timerEmisora);
     timerEmisora = setTimeout(() => ubicarAutomatico('emisora'), 1200);
 });
-
-document.getElementById('domicilio_reclamante').addEventListener('input', function() {
+document.getElementById('domicilio_reclamante').addEventListener('input', () => {
     actualizarEtiquetasPines();
     clearTimeout(timerReceptora);
     timerReceptora = setTimeout(() => ubicarAutomatico('receptora'), 1200);
 });
-
 document.getElementById('cometida').addEventListener('change', () => ubicarAutomatico('emisora'));
 document.getElementById('cometida_auto').addEventListener('change', () => ubicarAutomatico('emisora'));
 document.getElementById('domicilio_reclamante').addEventListener('change', () => ubicarAutomatico('receptora'));
@@ -935,13 +1116,10 @@ document.getElementById('domicilio_reclamante').addEventListener('change', () =>
 async function buscarAmbasDirecciones() {
     const dirEmisora = document.getElementById(getIdDireccionEmisora()).value.trim();
     const dirReceptora = document.getElementById('domicilio_reclamante').value.trim();
-    const status = document.getElementById('map-status');
-
     if (!dirEmisora && !dirReceptora) {
-        status.textContent = 'Escribe al menos una dirección primero.';
+        document.getElementById('map-status').textContent = 'Escribe al menos una dirección primero.';
         return;
     }
-
     if (dirEmisora) await ubicarAutomatico('emisora');
     if (dirReceptora) await ubicarAutomatico('receptora');
     encuadrarPinesSiExisten();
@@ -976,7 +1154,8 @@ async function generarYEnviarPDF() {
         document.getElementById('out_run_reclamante').textContent = document.getElementById('run_reclamante').value.trim();
         document.getElementById('out_domicilio_reclamante').textContent = document.getElementById('domicilio_reclamante').value.trim();
         document.getElementById('out_telefono').textContent = document.getElementById('telefono').value.trim();
-        document.getElementById('out_inspector').textContent = document.getElementById('inspector').value.trim();
+        const inspectorNombre = normalizarNombreInspector(document.getElementById('inspector').value);
+        document.getElementById('out_inspector').textContent = inspectorNombre;
 
         const obs = document.getElementById('observacion').value.trim();
         const obsRow = document.getElementById('out_obs_row');
@@ -996,45 +1175,26 @@ async function generarYEnviarPDF() {
         const zoomCtrl = mapaEl.querySelector('.leaflet-control-zoom');
         if (zoomCtrl) zoomCtrl.style.display = 'none';
 
-        const mapCanvas = await html2canvas(mapaEl, {
-            useCORS: true,
-            allowTaint: false,
-            scale: 2,
-            backgroundColor: '#ffffff'
-        });
-
+        const mapCanvas = await html2canvas(mapaEl, { useCORS: true, allowTaint: false, scale: 2, backgroundColor: '#ffffff' });
         if (zoomCtrl) zoomCtrl.style.display = '';
 
         document.getElementById('pdf-map-img').src = mapCanvas.toDataURL('image/jpeg', 0.95);
         await new Promise(r => setTimeout(r, 150));
 
-        const sheetEl = document.getElementById('pdf-sheet');
-        const sheetCanvas = await html2canvas(sheetEl, {
-            scale: 2,
-            backgroundColor: '#ffffff',
-            useCORS: true
-        });
+        const sheetCanvas = await html2canvas(document.getElementById('pdf-sheet'), { scale: 2, backgroundColor: '#ffffff', useCORS: true });
 
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({
-            orientation: 'portrait',
-            unit: 'mm',
-            format: 'letter'
-        });
-
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
         const imgData = sheetCanvas.toDataURL('image/jpeg', 0.95);
         let imgWidth = pageWidth;
         let imgHeight = (sheetCanvas.height * imgWidth) / sheetCanvas.width;
-
         if (imgHeight > pageHeight) {
             imgHeight = pageHeight;
             imgWidth = (sheetCanvas.width * imgHeight) / sheetCanvas.height;
         }
-
-        const xOffset = (pageWidth - imgWidth) / 2;
-        pdf.addImage(imgData, 'JPEG', xOffset, 0, imgWidth, imgHeight);
+        pdf.addImage(imgData, 'JPEG', (pageWidth - imgWidth) / 2, 0, imgWidth, imgHeight);
 
         const numInf = (esAuto ? document.getElementById('n_infraccion_auto') : document.getElementById('n_infraccion')).value.trim();
         const prefijo = esAuto ? 'Croquis_Auto' : 'Croquis_Ruidos';
@@ -1042,12 +1202,11 @@ async function generarYEnviarPDF() {
         const pdfBlob = pdf.output('blob');
         const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
+        if (inspectorNombre) guardarInspectorDeEsteTelefono(inspectorNombre);
+
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-            await navigator.share({
-                files: [pdfFile],
-                title: fileName
-            });
-            status.textContent = 'PDF generado y listo para enviar.';
+            await navigator.share({ files: [pdfFile], title: fileName });
+            status.textContent = 'PDF listo para enviar. Si tienes foto o video, envíalos en sus botones.';
         } else {
             pdf.save(fileName);
             status.textContent = `PDF descargado como ${fileName}.`;
@@ -1078,15 +1237,25 @@ function limpiarFormulario() {
     document.getElementById('run_reclamante').value = '';
     document.getElementById('domicilio_reclamante').value = '';
     document.getElementById('telefono').value = '';
-    document.getElementById('inspector').value = '';
     document.getElementById('observacion').value = '';
+    document.getElementById('foto_respaldo').value = '';
+    document.getElementById('camara_foto').value = '';
+    document.getElementById('video_respaldo').value = '';
+    document.getElementById('info-video').textContent = '';
+    actualizarPreviewFoto(null);
     document.getElementById('map-status').textContent = '';
     boxMarcas.style.display = 'none';
     modoActual = 'emisora';
 
+    const inspectorFijo = normalizarNombreInspector(localStorage.getItem(CLAVE_INSPECTOR_EQUIPO) || '');
+    document.getElementById('inspector').value = inspectorFijo;
+    aplicarEstadoBloqueoInspector(inspectorFijo);
+
     if (markerEmisora) { map.removeLayer(markerEmisora); markerEmisora = null; }
     if (markerReceptora) { map.removeLayer(markerReceptora); markerReceptora = null; }
 }
+
+iniciarVinculacionInspector();
 </script>
 
 </body>
