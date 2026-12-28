@@ -86,6 +86,7 @@
         }
         .field input[type="text"],
         .field input[type="tel"],
+        .field select,
         .field textarea {
             width: 100%;
             padding: 10px;
@@ -113,7 +114,7 @@
             margin-top: 8px;
         }
         .btn-media-sec {
-            flex: 1;
+            width: 100%;
             padding: 10px;
             border-radius: 6px;
             border: 1px solid #475569;
@@ -124,15 +125,21 @@
             cursor: pointer;
         }
         .btn-media-wa {
-            flex: 1.3;
-            padding: 10px;
+            width: 100%;
+            padding: 11px;
             border-radius: 6px;
             border: none;
-            background-color: #15803d;
+            background-color: #16a34a;
             color: #fff;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: bold;
             cursor: pointer;
+            margin-top: 8px;
+        }
+        .btn-media-wa:disabled {
+            background-color: #1f2937;
+            color: #9ca3af;
+            cursor: not-allowed;
         }
         .media-info {
             font-size: 12px;
@@ -471,27 +478,27 @@
     </div>
     <div class="field">
         <label>Inspector :</label>
-        <input type="text" id="inspector" list="lista-inspectores">
-        <datalist id="lista-inspectores">
-            <option value="Carlos Sepulveda Moreno">
-            <option value="Ariel Morales Navarrete">
-            <option value="Marco Cantillana Morales">
-            <option value="Carlos Acuña Inostroza">
-            <option value="Miguel Altamirano Romero">
-            <option value="Jose Astudillo Vasquez">
-            <option value="Jose Miguel Castro">
-            <option value="Luis Escobar Barra">
-            <option value="Clara Espinoza Figueroa">
-            <option value="Sebastian Meza Avila">
-            <option value="Cristian Molina Riquelme">
-            <option value="Jaime Muñoz Olivares">
-            <option value="Jesus Oliva Acosta">
-            <option value="Luis Rojas Rojas">
-            <option value="Fernando Torres Espinosa">
-            <option value="Pablo Urbina Sarmiento">
-            <option value="Boris Vergara Parra">
-            <option value="Cristofer Villavicencio Orellana">
-        </datalist>
+        <select id="inspector">
+            <option value="">-- Selecciona un inspector autorizado --</option>
+            <option value="Carlos Sepulveda Moreno">Carlos Sepulveda Moreno</option>
+            <option value="Ariel Morales Navarrete">Ariel Morales Navarrete</option>
+            <option value="Marco Cantillana Morales">Marco Cantillana Morales</option>
+            <option value="Carlos Acuña Inostroza">Carlos Acuña Inostroza</option>
+            <option value="Miguel Altamirano Romero">Miguel Altamirano Romero</option>
+            <option value="Jose Astudillo Vasquez">Jose Astudillo Vasquez</option>
+            <option value="Jose Miguel Castro">Jose Miguel Castro</option>
+            <option value="Luis Escobar Barra">Luis Escobar Barra</option>
+            <option value="Clara Espinoza Figueroa">Clara Espinoza Figueroa</option>
+            <option value="Sebastian Meza Avila">Sebastian Meza Avila</option>
+            <option value="Cristian Molina Riquelme">Cristian Molina Riquelme</option>
+            <option value="Jaime Muñoz Olivares">Jaime Muñoz Olivares</option>
+            <option value="Jesus Oliva Acosta">Jesus Oliva Acosta</option>
+            <option value="Luis Rojas Rojas">Luis Rojas Rojas</option>
+            <option value="Fernando Torres Espinosa">Fernando Torres Espinosa</option>
+            <option value="Pablo Urbina Sarmiento">Pablo Urbina Sarmiento</option>
+            <option value="Boris Vergara Parra">Boris Vergara Parra</option>
+            <option value="Cristofer Villavicencio Orellana">Cristofer Villavicencio Orellana</option>
+        </select>
         <button type="button" id="btn-cambiar-inspector" class="btn-inspector-mini" onclick="cambiarInspectorEsteEquipo()">
             Cambiar inspector de este teléfono
         </button>
@@ -501,27 +508,25 @@
         <textarea id="observacion" rows="2"></textarea>
     </div>
 
-    <div class="section-title">Respaldos Multimedia (envío separado)</div>
+    <div class="section-title">Multimedia</div>
 
     <div class="field">
-        <label>Foto de respaldo (cámara o galería) :</label>
+        <label>Subir Foto :</label>
         <input type="file" id="foto_respaldo" accept="image/*" onchange="onSeleccionFoto()">
         <input type="file" id="camara_foto" accept="image/*" capture="environment" style="display:none;" onchange="onSeleccionCamara()">
         <div class="media-row">
             <button type="button" class="btn-media-sec" onclick="document.getElementById('camara_foto').click()">Sacar foto</button>
-            <button type="button" class="btn-media-wa" onclick="compartirArchivoSeparado('foto_respaldo', 'Foto')">Enviar foto por WhatsApp</button>
         </div>
         <div id="info-foto" class="media-info"></div>
         <img id="preview-foto" class="foto-preview" alt="Vista previa de foto">
+        <button type="button" id="btn-enviar-foto" class="btn-media-wa" disabled onclick="enviarFotoPorWhatsApp()">Enviar foto por WhatsApp</button>
     </div>
 
     <div class="field">
-        <label>Video de respaldo (galería) :</label>
+        <label>Subir video :</label>
         <input type="file" id="video_respaldo" accept="video/*" onchange="onSeleccionVideo()">
-        <div class="media-row">
-            <button type="button" class="btn-media-wa" onclick="compartirArchivoSeparado('video_respaldo', 'Video')">Enviar video por WhatsApp</button>
-        </div>
         <div id="info-video" class="media-info"></div>
+        <button type="button" id="btn-enviar-video" class="btn-media-wa" disabled onclick="enviarVideoPorWhatsApp()">Enviar video por WhatsApp</button>
     </div>
 
     <div class="section-title">Croquis Interactivo</div>
@@ -534,7 +539,7 @@
 
     <button type="button" class="btn-pdf" id="btn-generar-pdf" onclick="generarYEnviarPDF()">Generar PDF y Enviar por WhatsApp</button>
     <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar campos y mapa</button>
-    <p class="tip">El PDF, la foto y el video se envían por separado a WhatsApp para evitar fallos del sistema al compartir.</p>
+    <p class="tip">Cada archivo (PDF, foto y video) se envía por separado con su propio botón para evitar bloqueos en Android.</p>
 </div>
 
 <div id="pdf-sheet">
@@ -708,64 +713,85 @@ function normalizarNombreInspector(nombre) {
     return (nombre || '').trim().replace(/\s+/g, ' ');
 }
 
-function obtenerListaInspectores() {
-    return Array.from(document.querySelectorAll('#lista-inspectores option'))
+function claveComparacionInspector(nombre) {
+    return normalizarTexto(normalizarNombreInspector(nombre));
+}
+
+function obtenerInspectoresAutorizados() {
+    return Array.from(document.querySelectorAll('#inspector option'))
         .map(opt => normalizarNombreInspector(opt.value))
         .filter(Boolean);
 }
 
-function aplicarEstadoBloqueoInspector(guardado) {
-    const input = document.getElementById('inspector');
-    const btn = document.getElementById('btn-cambiar-inspector');
-    if (!input) return;
+function resolverInspectorAutorizado(nombreRaw) {
+    const objetivo = claveComparacionInspector(nombreRaw);
+    if (!objetivo) return '';
+    return obtenerInspectoresAutorizados().find(
+        nombre => claveComparacionInspector(nombre) === objetivo
+    ) || '';
+}
 
-    if (guardado) {
-        input.value = guardado;
-        input.readOnly = true;
-        input.style.opacity = '0.85';
+function aplicarEstadoBloqueoInspector(guardado) {
+    const select = document.getElementById('inspector');
+    const btn = document.getElementById('btn-cambiar-inspector');
+    if (!select) return;
+
+    const autorizado = resolverInspectorAutorizado(guardado);
+    if (autorizado) {
+        select.value = autorizado;
+        select.disabled = true;
+        select.style.opacity = '0.85';
         if (btn) btn.style.display = 'inline-block';
     } else {
-        input.readOnly = false;
-        input.style.opacity = '1';
+        localStorage.removeItem(CLAVE_INSPECTOR_EQUIPO);
+        select.value = '';
+        select.disabled = false;
+        select.style.opacity = '1';
         if (btn) btn.style.display = 'none';
     }
 }
 
 function guardarInspectorDeEsteTelefono(nombreRaw) {
-    const limpio = normalizarNombreInspector(nombreRaw);
-    if (!limpio) return;
-    const match = obtenerListaInspectores().find(n => n.toLowerCase() === limpio.toLowerCase()) || limpio;
-    localStorage.setItem(CLAVE_INSPECTOR_EQUIPO, match);
-    aplicarEstadoBloqueoInspector(match);
+    const autorizado = resolverInspectorAutorizado(nombreRaw);
+    if (!autorizado) return false;
+    localStorage.setItem(CLAVE_INSPECTOR_EQUIPO, autorizado);
+    aplicarEstadoBloqueoInspector(autorizado);
+    return true;
 }
 
 function iniciarVinculacionInspector() {
-    const input = document.getElementById('inspector');
-    if (!input) return;
-    const guardado = normalizarNombreInspector(localStorage.getItem(CLAVE_INSPECTOR_EQUIPO) || '');
+    const select = document.getElementById('inspector');
+    if (!select) return;
+
+    const guardado = localStorage.getItem(CLAVE_INSPECTOR_EQUIPO) || '';
     aplicarEstadoBloqueoInspector(guardado);
 
-    const confirmar = () => {
-        if (!input.readOnly && input.value.trim()) guardarInspectorDeEsteTelefono(input.value);
-    };
-    input.addEventListener('change', confirmar);
-    input.addEventListener('blur', confirmar);
+    select.addEventListener('change', () => {
+        if (!select.disabled && select.value) {
+            const ok = guardarInspectorDeEsteTelefono(select.value);
+            if (!ok) {
+                select.value = '';
+                document.getElementById('map-status').textContent = 'Inspector no autorizado.';
+            }
+        }
+    });
 }
 
 function cambiarInspectorEsteEquipo() {
     if (!confirm('¿Deseas desvincular el inspector guardado en este teléfono?')) return;
     localStorage.removeItem(CLAVE_INSPECTOR_EQUIPO);
-    const input = document.getElementById('inspector');
-    if (input) {
-        input.value = '';
+    const select = document.getElementById('inspector');
+    if (select) {
+        select.value = '';
         aplicarEstadoBloqueoInspector('');
-        input.focus();
+        select.focus();
     }
 }
 
 function actualizarPreviewFoto(archivo) {
     const img = document.getElementById('preview-foto');
     const info = document.getElementById('info-foto');
+    const btnFoto = document.getElementById('btn-enviar-foto');
     if (previewFotoUrl) {
         URL.revokeObjectURL(previewFotoUrl);
         previewFotoUrl = null;
@@ -774,6 +800,7 @@ function actualizarPreviewFoto(archivo) {
         img.style.display = 'none';
         img.removeAttribute('src');
         info.textContent = '';
+        if (btnFoto) btnFoto.disabled = true;
         return;
     }
     previewFotoUrl = URL.createObjectURL(archivo);
@@ -781,6 +808,7 @@ function actualizarPreviewFoto(archivo) {
     img.style.display = 'block';
     const mb = (archivo.size / (1024 * 1024)).toFixed(1);
     info.textContent = `Foto lista: ${archivo.name} (${mb} MB)`;
+    if (btnFoto) btnFoto.disabled = false;
 }
 
 function onSeleccionFoto() {
@@ -802,41 +830,51 @@ function onSeleccionCamara() {
 function onSeleccionVideo() {
     const input = document.getElementById('video_respaldo');
     const info = document.getElementById('info-video');
+    const btnVideo = document.getElementById('btn-enviar-video');
     const archivo = input.files && input.files[0];
     if (!archivo) {
         info.textContent = '';
+        if (btnVideo) btnVideo.disabled = true;
         return;
     }
     const mb = (archivo.size / (1024 * 1024)).toFixed(1);
     info.textContent = archivo.size > 45 * 1024 * 1024
         ? `Video: ${archivo.name} (${mb} MB) — pesado, puede fallar al compartir desde el navegador.`
         : `Video listo: ${archivo.name} (${mb} MB)`;
+    if (btnVideo) btnVideo.disabled = false;
 }
 
-async function compartirArchivoSeparado(inputId, etiqueta) {
+async function compartirArchivoSeparado(archivo, etiqueta) {
     const status = document.getElementById('map-status');
-    const input = document.getElementById(inputId);
-    const archivo = input && input.files && input.files[0];
-
     if (!archivo) {
-        status.textContent = `Selecciona o toma una ${etiqueta.toLowerCase()} primero.`;
+        status.textContent = `No hay ${etiqueta} seleccionada.`;
         return;
     }
-
     const file = new File([archivo], archivo.name, { type: archivo.type || 'application/octet-stream' });
-
     try {
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: archivo.name });
-            status.textContent = `${etiqueta} lista para enviar por WhatsApp.`;
+            await navigator.share({ files: [file], title: file.name });
+            status.textContent = `${etiqueta} enviada o compartida.`;
         } else {
-            status.textContent = `Este navegador no permite compartir ${etiqueta.toLowerCase()} directa; adjúntala manual en WhatsApp.`;
+            status.textContent = `Este navegador no permite compartir ${etiqueta} directo; adjúntala en WhatsApp.`;
         }
     } catch (err) {
-        if (err && err.name !== 'AbortError') {
-            status.textContent = `No se pudo abrir WhatsApp para el ${etiqueta.toLowerCase()}.`;
+        if (err && err.name === 'AbortError') {
+            status.textContent = `Envío de ${etiqueta} cancelado.`;
+        } else {
+            status.textContent = `No se pudo compartir ${etiqueta}; adjúntala manual en WhatsApp.`;
         }
     }
+}
+
+function enviarFotoPorWhatsApp() {
+    const archivo = document.getElementById('foto_respaldo').files?.[0];
+    compartirArchivoSeparado(archivo, 'foto');
+}
+
+function enviarVideoPorWhatsApp() {
+    const archivo = document.getElementById('video_respaldo').files?.[0];
+    compartirArchivoSeparado(archivo, 'video');
 }
 
 let vistaActual = 'normal';
@@ -1132,6 +1170,12 @@ async function generarYEnviarPDF() {
     btn.textContent = 'Generando PDF...';
 
     try {
+        const inspectorNombre = resolverInspectorAutorizado(document.getElementById('inspector').value);
+        if (!inspectorNombre) {
+            status.textContent = 'Debes seleccionar un inspector autorizado de la lista.';
+            return;
+        }
+
         const esAuto = vistaActual === 'auto';
         document.getElementById('pdf-top-normal').style.display = esAuto ? 'none' : 'table';
         document.getElementById('pdf-top-auto').style.display = esAuto ? 'table' : 'none';
@@ -1154,7 +1198,6 @@ async function generarYEnviarPDF() {
         document.getElementById('out_run_reclamante').textContent = document.getElementById('run_reclamante').value.trim();
         document.getElementById('out_domicilio_reclamante').textContent = document.getElementById('domicilio_reclamante').value.trim();
         document.getElementById('out_telefono').textContent = document.getElementById('telefono').value.trim();
-        const inspectorNombre = normalizarNombreInspector(document.getElementById('inspector').value);
         document.getElementById('out_inspector').textContent = inspectorNombre;
 
         const obs = document.getElementById('observacion').value.trim();
@@ -1202,11 +1245,11 @@ async function generarYEnviarPDF() {
         const pdfBlob = pdf.output('blob');
         const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
-        if (inspectorNombre) guardarInspectorDeEsteTelefono(inspectorNombre);
+        guardarInspectorDeEsteTelefono(inspectorNombre);
 
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
             await navigator.share({ files: [pdfFile], title: fileName });
-            status.textContent = 'PDF listo para enviar. Si tienes foto o video, envíalos en sus botones.';
+            status.textContent = 'PDF listo para enviar. Si cargaste foto o video, usa sus botones propios.';
         } else {
             pdf.save(fileName);
             status.textContent = `PDF descargado como ${fileName}.`;
@@ -1242,13 +1285,13 @@ function limpiarFormulario() {
     document.getElementById('camara_foto').value = '';
     document.getElementById('video_respaldo').value = '';
     document.getElementById('info-video').textContent = '';
+    document.getElementById('btn-enviar-video').disabled = true;
     actualizarPreviewFoto(null);
     document.getElementById('map-status').textContent = '';
     boxMarcas.style.display = 'none';
     modoActual = 'emisora';
 
-    const inspectorFijo = normalizarNombreInspector(localStorage.getItem(CLAVE_INSPECTOR_EQUIPO) || '');
-    document.getElementById('inspector').value = inspectorFijo;
+    const inspectorFijo = resolverInspectorAutorizado(localStorage.getItem(CLAVE_INSPECTOR_EQUIPO) || '');
     aplicarEstadoBloqueoInspector(inspectorFijo);
 
     if (markerEmisora) { map.removeLayer(markerEmisora); markerEmisora = null; }
