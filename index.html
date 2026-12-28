@@ -97,6 +97,58 @@
             box-sizing: border-box;
             font-family: Arial, sans-serif;
         }
+        .field input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background-color: #111;
+            color: #ddd;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+        .media-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-media-sec {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background-color: #1e293b;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-media-wa {
+            flex: 1.3;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            background-color: #15803d;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .media-info {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-top: 5px;
+            min-height: 16px;
+        }
+        .foto-preview {
+            display: none;
+            width: 100%;
+            max-height: 190px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #444;
+            margin-top: 8px;
+        }
         .btn-inspector-mini {
             margin-top: 6px;
             background-color: #222;
@@ -449,6 +501,29 @@
         <textarea id="observacion" rows="2"></textarea>
     </div>
 
+    <div class="section-title">Respaldos Multimedia (envío separado)</div>
+
+    <div class="field">
+        <label>Foto de respaldo (cámara o galería) :</label>
+        <input type="file" id="foto_respaldo" accept="image/*" onchange="onSeleccionFoto()">
+        <input type="file" id="camara_foto" accept="image/*" capture="environment" style="display:none;" onchange="onSeleccionCamara()">
+        <div class="media-row">
+            <button type="button" class="btn-media-sec" onclick="document.getElementById('camara_foto').click()">Sacar foto</button>
+            <button type="button" class="btn-media-wa" onclick="compartirArchivoSeparado('foto_respaldo', 'Foto')">Enviar foto por WhatsApp</button>
+        </div>
+        <div id="info-foto" class="media-info"></div>
+        <img id="preview-foto" class="foto-preview" alt="Vista previa de foto">
+    </div>
+
+    <div class="field">
+        <label>Video de respaldo (galería) :</label>
+        <input type="file" id="video_respaldo" accept="video/*" onchange="onSeleccionVideo()">
+        <div class="media-row">
+            <button type="button" class="btn-media-wa" onclick="compartirArchivoSeparado('video_respaldo', 'Video')">Enviar video por WhatsApp</button>
+        </div>
+        <div id="info-video" class="media-info"></div>
+    </div>
+
     <div class="section-title">Croquis Interactivo</div>
     <button type="button" class="btn-tool-full" onclick="buscarAmbasDirecciones()">Actualizar direcciones en el mapa</button>
 
@@ -459,7 +534,7 @@
 
     <button type="button" class="btn-pdf" id="btn-generar-pdf" onclick="generarYEnviarPDF()">Generar PDF y Enviar por WhatsApp</button>
     <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar campos y mapa</button>
-    <p class="tip">Al tocar el botón se genera el PDF y se abre el menú para enviarlo por WhatsApp.</p>
+    <p class="tip">El PDF, la foto y el video se envían por separado a WhatsApp para evitar fallos del sistema al compartir.</p>
 </div>
 
 <div id="pdf-sheet">
@@ -554,6 +629,7 @@
 
 <script>
 const CLAVE_INSPECTOR_EQUIPO = 'croquis_inspector_equipo_v1';
+let previewFotoUrl = null;
 
 const marcasVehiculos = [
     "Agrale", "Alfa Romeo", "Aston Martin", "Audi", "AVATR",
@@ -684,6 +760,82 @@ function cambiarInspectorEsteEquipo() {
         input.value = '';
         aplicarEstadoBloqueoInspector('');
         input.focus();
+    }
+}
+
+function actualizarPreviewFoto(archivo) {
+    const img = document.getElementById('preview-foto');
+    const info = document.getElementById('info-foto');
+    if (previewFotoUrl) {
+        URL.revokeObjectURL(previewFotoUrl);
+        previewFotoUrl = null;
+    }
+    if (!archivo) {
+        img.style.display = 'none';
+        img.removeAttribute('src');
+        info.textContent = '';
+        return;
+    }
+    previewFotoUrl = URL.createObjectURL(archivo);
+    img.src = previewFotoUrl;
+    img.style.display = 'block';
+    const mb = (archivo.size / (1024 * 1024)).toFixed(1);
+    info.textContent = `Foto lista: ${archivo.name} (${mb} MB)`;
+}
+
+function onSeleccionFoto() {
+    const input = document.getElementById('foto_respaldo');
+    actualizarPreviewFoto(input.files && input.files[0] ? input.files[0] : null);
+}
+
+function onSeleccionCamara() {
+    const cam = document.getElementById('camara_foto');
+    const gal = document.getElementById('foto_respaldo');
+    if (cam.files && cam.files[0]) {
+        const dt = new DataTransfer();
+        dt.items.add(cam.files[0]);
+        gal.files = dt.files;
+        actualizarPreviewFoto(cam.files[0]);
+    }
+}
+
+function onSeleccionVideo() {
+    const input = document.getElementById('video_respaldo');
+    const info = document.getElementById('info-video');
+    const archivo = input.files && input.files[0];
+    if (!archivo) {
+        info.textContent = '';
+        return;
+    }
+    const mb = (archivo.size / (1024 * 1024)).toFixed(1);
+    info.textContent = archivo.size > 45 * 1024 * 1024
+        ? `Video: ${archivo.name} (${mb} MB) — pesado, puede fallar al compartir desde el navegador.`
+        : `Video listo: ${archivo.name} (${mb} MB)`;
+}
+
+async function compartirArchivoSeparado(inputId, etiqueta) {
+    const status = document.getElementById('map-status');
+    const input = document.getElementById(inputId);
+    const archivo = input && input.files && input.files[0];
+
+    if (!archivo) {
+        status.textContent = `Selecciona o toma una ${etiqueta.toLowerCase()} primero.`;
+        return;
+    }
+
+    const file = new File([archivo], archivo.name, { type: archivo.type || 'application/octet-stream' });
+
+    try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: archivo.name });
+            status.textContent = `${etiqueta} lista para enviar por WhatsApp.`;
+        } else {
+            status.textContent = `Este navegador no permite compartir ${etiqueta.toLowerCase()} directa; adjúntala manual en WhatsApp.`;
+        }
+    } catch (err) {
+        if (err && err.name !== 'AbortError') {
+            status.textContent = `No se pudo abrir WhatsApp para el ${etiqueta.toLowerCase()}.`;
+        }
     }
 }
 
@@ -1054,7 +1206,7 @@ async function generarYEnviarPDF() {
 
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
             await navigator.share({ files: [pdfFile], title: fileName });
-            status.textContent = 'PDF listo para enviar.';
+            status.textContent = 'PDF listo para enviar. Si tienes foto o video, envíalos en sus botones.';
         } else {
             pdf.save(fileName);
             status.textContent = `PDF descargado como ${fileName}.`;
@@ -1086,6 +1238,11 @@ function limpiarFormulario() {
     document.getElementById('domicilio_reclamante').value = '';
     document.getElementById('telefono').value = '';
     document.getElementById('observacion').value = '';
+    document.getElementById('foto_respaldo').value = '';
+    document.getElementById('camara_foto').value = '';
+    document.getElementById('video_respaldo').value = '';
+    document.getElementById('info-video').textContent = '';
+    actualizarPreviewFoto(null);
     document.getElementById('map-status').textContent = '';
     boxMarcas.style.display = 'none';
     modoActual = 'emisora';
